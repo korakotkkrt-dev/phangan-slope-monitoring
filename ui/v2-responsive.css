@@ -19,3 +19,39 @@
  #psw-v2 form button{flex:0 0 auto}
  #charts .chart{box-sizing:border-box;max-width:100%;min-width:0}
 }
+
+/* Apply to the existing dashboard even if optional assistant JS fails. */
+body {font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif!important}
+header {border-bottom:1px solid var(--line);padding-bottom:10px!important}
+#rb {position:relative!important;top:auto!important;box-shadow:none!important;border-radius:12px!important}
+#rb .rb-top {padding:8px!important;gap:6px!important}
+#rb .rb-tabs {flex-wrap:wrap;gap:4px}
+#rb .rb-tab,#rb .rb-btn,#rb .rb-lbl,#rb .rb-ctl,#charts .note,#charts h3 {font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif!important}
+#rb .rb-tab {border-radius:7px!important;padding:8px!important}
+#rb .rb-body.on {display:flex;flex-wrap:wrap;overflow:visible;gap:8px}
+#rb .rb-grp {flex:1 1 auto;min-width:0;padding:4px 8px;border:0}
+#rb .rb-row {flex-wrap:wrap;gap:6px}
+#rb.v2-collapsed .rb-top {display:none!important}
+#rb.v2-collapsed .rb-body.on {display:none!important}
+#rb.v2-collapsed .rb-body.on:has(.rb-grp) {display:flex!important;padding:4px!important}
+#rb.v2-collapsed .rb-body.on .rb-grp {display:none!important}
+#rb.v2-collapsed .rb-body.on .rb-grp:has(.rb-lbl) {display:none!important}
+#rb.v2-collapsed .rb-body.on .rb-grp.v2-essential {display:flex!important}
+#psw-v2 {border:1px solid var(--line);border-radius:12px;margin-bottom:10px;box-shadow:none}
+#psw-v2 button[aria-pressed=true] {background:var(--accent-bg)!important}
+#charts .chart {border-radius:12px!important;margin-bottom:12px!important}
+#charts .chart h3 {font-size:16px!important;line-height:1.4}
+@media(max-width:700px){
+ .wrap {padding-left:8px!important;padding-right:8px!important}
+ #rb .rb-grp {flex:1 1 100%}
+ #rb .rb-btn {min-height:44px;white-space:normal}
+ #rb .rb-tabs {width:100%;justify-content:space-between}
+ #rb .rb-tab {font-size:12px!important}
+ #rb .rb-help-btn {margin:0!important}
+ #psw-v2 .v2-row:not(form) {grid-template-columns:repeat(3,minmax(0,1fr))}
+ #psw-v2 button {padding:6px!important;font-size:13px!important}
+ #charts .chart {padding:10px!important}
+ #charts .note {font-size:12px!important;line-height:1.5}
+ .lay-handle {top:auto!important;bottom:90px!important;transform:none!important;font-size:11px!important}
+ #hm-map {min-height:260px;height:45vh}
+}
