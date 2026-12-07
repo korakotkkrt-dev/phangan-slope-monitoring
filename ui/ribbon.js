@@ -87,23 +87,23 @@ function init(){
     refreshGroups();
     if (t === 'Data') dataOn || dataShow(); else if (dataOn && t !== 'Data' && t !== 'Export') { /* keep data page while browsing other ribbon tabs */ }
   }
-  const TAB_LABEL = { Clean: 'Fix data' };
+  const TAB_LABEL = { Home: 'หน้าหลัก', Data: 'ข้อมูล', Clean: 'กรอง / ซ่อม', Analyze: 'วิเคราะห์', Export: 'ส่งออก' };
   TABS.forEach(t => { const b = el('button', 'rb-tab', TAB_LABEL[t] || t); b.type = 'button'; b.dataset.t = t; b.onclick = () => showTab(t); tabsEl.appendChild(b); });
 
   const homeB = body('Home'), datB = body('Data'), clnB = body('Clean'), anaB = body('Analyze'), expB = body('Export');
 
-  const gPage = grp(homeB, 'Page');
+  const gPage = grp(homeB, 'เลือกหน้า');
   const pageButtons = {};
-  [['overview', 'Overview', 'status of every sensor right now'], ['readings', 'Readings', 'a chart of every channel over time'], ['analysis', 'Analysis', 'rain envelope, tilt rate and compare charts']].forEach(([p, l, tip]) => {
+  [['overview', 'ค่าปัจจุบัน', 'status of every sensor right now'], ['readings', 'Monitoring', 'a chart of every channel over time'], ['analysis', 'โมเดลวิเคราะห์', 'rain envelope, tilt rate and compare charts']].forEach(([p, l, tip]) => {
     pageButtons[p] = btn(gPage, '', l, () => { dataOff(); activePage = p; applyPage(); syncOn(); showTab('Home'); }, tip);
   });
   pageButtons.data = btn(gPage, '', 'Data table', () => { dataShow(); showTab('Data'); }, 'every channel as a table you can sort, filter and copy to Excel');
 
-  const gSt = grp(homeB, 'Station');
+  const gSt = grp(homeB, 'สถานี');
   stationBtns.forEach(b => gSt.appendChild(b));
-  const gShow = grp(homeB, 'Show', 'nonempty');
+  const gShow = grp(homeB, 'เลือกกราฟ', 'nonempty');
   gShow.append(readingsToggleWrap, categoryTabWrap);
-  const gTime = grp(homeB, 'Time range', 'charts');
+  const gTime = grp(homeB, 'ช่วงเวลา', 'charts');
   gTime.append(back, btn6h, btn24h, home);
   const gSet = grp(homeB, 'Settings');
   gSet.appendChild(settingsBtn);
