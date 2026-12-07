@@ -6,8 +6,9 @@ from common import *
 out = Path(ROOT) / "dist" / "index.html"
 stamp, size = build_page(os.path.join(ROOT, "template", "index.template.html"), str(out))
 js = (Path(ROOT) / "ui" / "v2-agent.js").read_text(encoding="utf-8")
+css = (Path(ROOT) / "ui" / "v2-responsive.css").read_text(encoding="utf-8")
 html = out.read_text(encoding="utf-8")
 assert "</body>" in html
 i = html.rindex("</body>")
-out.write_text(html[:i] + "<script>\n" + js + "\n</script>\n" + html[i:], encoding="utf-8")
+out.write_text(html[:i] + "<style>\n" + css + "\n</style>\n<script>\n" + js + "\n</script>\n" + html[i:], encoding="utf-8")
 print("built dist/index.html:", out.stat().st_size, "bytes; data up to", stamp, "ICT")
