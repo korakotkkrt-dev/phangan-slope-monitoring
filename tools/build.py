@@ -1,6 +1,13 @@
-"""Build dist/index.html from template/index.template.html + data/ (run after update_data.py)."""
+"""Build dist/index.html and inject experimental V2 UI."""
 import os, sys
+from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
-stamp, size = build_page(os.path.join(ROOT, "template", "index.template.html"), os.path.join(ROOT, "dist", "index.html"))
-print("built dist/index.html:", size, "bytes; data up to", stamp, "ICT")
+out = Path(ROOT) / "dist" / "index.html"
+stamp, size = build_page(os.path.join(ROOT, "template", "index.template.html"), str(out))
+js = (Path(ROOT) / "ui" / "v2-agent.js").read_text(encoding="utf-8")
+html = out.read_text(encoding="utf-8")
+assert "</body>" in html
+i = html.rindex("</body>")
+out.write_text(html[:i] + "<script>\n" + js + "\n</script>\n" + html[i:], encoding="utf-8")
+print("built dist/index.html:", out.stat().st_size, "bytes; data up to", stamp, "ICT")
