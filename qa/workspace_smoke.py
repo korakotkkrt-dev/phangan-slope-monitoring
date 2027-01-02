@@ -7,7 +7,7 @@ with sync_playwright() as p:
     for name,size in [('desktop',{'width':1440,'height':960}),('phone',{'width':390,'height':844})]:
         page=browser.new_page(viewport=size,device_scale_factor=1)
         errors=[]
-        page.on('pageerror',lambda e: errors.append(str(e)))
+        page.on('pageerror',lambda e: (errors.append(str(e)), print('PAGEERROR',e,flush=True)))
         # deterministic snapshot: the original local build, not live network or writes
         page.route('**/*',lambda route:route.continue_() if route.request.url.startswith(URL) else route.abort())
         page.goto(URL,wait_until='domcontentloaded',timeout=90000)
@@ -16,6 +16,8 @@ with sync_playwright() as p:
         page.screenshot(path=f'qa/{name}_map.png')
         page.get_by_role('button',name='สถานี',exact=True).click()
         page.locator('#page-overview').wait_for()
+        page.screenshot(path=f'qa/{name}_station_debug.png')
+        print('navigation:',page.evaluate('({hash:location.hash,activeStation,activePage,home:document.body.classList.contains("home-on"),selected:document.querySelector("#psw-workspace [aria-current=page]")?.textContent})'),errors,flush=True)
         assert page.locator('#psw-workspace [aria-current="page"]').inner_text()=='สถานี'
         page.screenshot(path=f'qa/{name}_station.png')
         page.get_by_role('button',name='กราฟตรวจวัด',exact=True).click()
