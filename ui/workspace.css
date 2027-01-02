@@ -54,7 +54,7 @@ body.ws-ready #chat-launcher{display:none!important}
  .ws-title{font-size:13px}
  .ws-head .ws-assist{min-height:34px}
  .ws-context{padding:5px 10px;gap:3px}
- .ws-context span:last-child{display:none}
+ .ws-context span:not(.ws-range-hint){display:none}
  .ws-controls{padding:8px;gap:6px}
  .ws-filter label{min-height:32px}
  .ws-actions .ws-action{min-height:44px}
