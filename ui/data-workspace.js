@@ -26,7 +26,7 @@
     dates.append(field('ช่วงเวลา',period),field('จาก (ICT)',from),field('ถึง (รวมเวลาที่ระบุ)',to),field('ความละเอียด',res),apply);
     const second=mk('div','gd-controls');
     const colBtn=button('เลือกคอลัมน์',()=>togglePop(colBtn));colBtn.dataset.colsbtn='1';
-    const sort=select('gd-sort',[]),dir=select('gd-dir',[['-1','มาก → น้อย / ใหม่ → เก่า'],['1','น้อย → มาก / เก่า → ใหม่']]);
+    const sort=select('gd-sort',[]),dir=select('gd-dir',[['-1','มาก / ใหม่ก่อน'],['1','น้อย / เก่าก่อน']]);
     const reset=button('ล้างตัวกรองทั้งหมด',()=>{V.filters={};V.sort='time';V.dir=-1;makeView();syncTools();});
     const copyBtn=button('คัดลอกเซลล์',()=>copy()), csvBtn=button('CSV ตามตัวกรอง',()=>csv());
     second.append(colBtn,field('เรียงตาม',sort),field('ลำดับ',dir),reset,copyBtn,csvBtn);
@@ -135,7 +135,7 @@
       if(!sel)stat.textContent='แตะเซลล์เพื่อเลือก · Shift+คลิกเลือกช่วง · คลิกหัวตารางเพื่อเรียง';
       else if(sel.c1!==sel.c2)stat.textContent=(sel.r2-sel.r1+1)+' แถว × '+(sel.c2-sel.c1+1)+' ช่อง · ไม่รวม/เฉลี่ยค่าคนละช่องวัด';
       else {const n=V.cols[sel.c1];let count=0,sum=0,lo=Infinity,hi=-Infinity;for(let p=sel.r1;p<=sel.r2;p++){const x=values[n][rows[p]];if(Number.isFinite(x)){count++;sum+=x;lo=Math.min(lo,x);hi=Math.max(hi,x);}}
-        stat.textContent=count?label(n)+' · Count '+count+' · Min '+fmt(lo)+' · Max '+fmt(hi)+' · Mean '+fmt(sum/count):'ไม่มีค่าในส่วนที่เลือก';}
+        stat.textContent=count?label(n)+' · Count '+count+' · Min '+fmt(lo)+' · Max '+fmt(hi)+' · Mean '+fmt(sum/count)+(n==='rain_mm'?' · Sum '+fmt(sum)+' mm':''):'ไม่มีค่าในส่วนที่เลือก';}
     }
     function copy(){
       const s=selection();if(!s)return say('เลือกเซลล์ก่อน','bad');const ns=V.cols.slice(s.c1,s.c2+1),lines=[['time_ict',...ns].join('\t')];for(let p=s.r1;p<=s.r2;p++){const k=rows[p];lines.push([tf(b0+k*V.res),...ns.map(n=>fmt(values[n][k]))].join('\t'));}

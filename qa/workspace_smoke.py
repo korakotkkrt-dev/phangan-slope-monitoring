@@ -15,10 +15,13 @@ with sync_playwright() as p:
         page.locator('#psw-workspace').wait_for(timeout=90000)
         assert page.locator('#psw-workspace').evaluate('(e)=>e.scrollWidth <= e.clientWidth + 2')
         assert page.locator('.hm-dq').count()==2
+        assert page.evaluate("PSWDataQuality('st1').flag && PSWDataQuality('st2').flag")
+        assert not page.locator('.hm-chip.ok').count()
         print('quality',page.locator('.hm-dq').all_text_contents(),flush=True)
         page.screenshot(path=f'qa/{name}_map.png')
         page.get_by_role('button',name='สถานี',exact=True).click()
         page.locator('#page-overview').wait_for()
+        assert page.locator('.overview-wrap[data-section=st1].dq-hold').count()==1
         page.screenshot(path=f'qa/{name}_station_debug.png')
         print('navigation:',page.evaluate('({hash:location.hash,activeStation,activePage,home:document.body.classList.contains("home-on"),selected:document.querySelector("#psw-workspace [aria-current=page]")?.textContent})'),errors,flush=True)
         assert page.locator('#psw-workspace [aria-current="page"]').inner_text()=='สถานี'
@@ -250,8 +253,7 @@ with sync_playwright() as p:
         # Exact date ranges and channel filters operate on real stored station arrays.
         page.locator('#psw-workspace select').nth(0).select_option('st1')
         raw=page.evaluate("""()=>{const s=STATIONS.find(s=>s.id==='st1'),n=s.n;
-          const end=Math.floor((s.xs[n-1]-86400)/3600)*3600;
-          const start=end-86400;const dt=t=>new Date((t+25200)*1000).toISOString().slice(0,16);
+          const start=Date.parse('2026-10-29T00:00:00+07:00')/1000,end=start+86400;const dt=t=>new Date((t+25200)*1000).toISOString().slice(0,16);
           const data=[];for(let i=0;i<n;i++)if(s.xs[i]>=start&&s.xs[i]<end+60)data.push([s.xs[i],Number.isFinite(s.CH.tilt_1_x[i])?s.CH.tilt_1_x[i]:null,s.FAULT?.tilt_1_x?.[i]||0]);
           return {start:dt(start),end:dt(end),data};}""")
         assert raw['data']
@@ -261,8 +263,10 @@ with sync_playwright() as p:
             if v is not None:d[0].append(v)
         bmin,bmax=min(buckets),max(buckets)
         vals={k:(sum(buckets[k][0])/len(buckets[k][0]) if k in buckets and buckets[k][0] else None,buckets.get(k,[[],0])[1]) for k in range(bmin,bmax+1,3600)}
-        # Deliberately use a bound that selects the observed nonmissing range.
-        low=min(v for v,f in vals.values() if v is not None)-0.01
+        # Deliberately filter a varying historical channel; exclude some valid rows.
+        valid=[v for v,f in vals.values() if v is not None and not f]
+        assert len(valid)>1 and max(valid)>min(valid),valid
+        low=(min(valid)+max(valid))/2
         page.locator('#gd-period').select_option('custom')
         page.locator('#gd-from').fill(raw['start']);page.locator('#gd-to').fill(raw['end'])
         page.locator('#gd-resolution').select_option('3600')
@@ -281,7 +285,7 @@ with sync_playwright() as p:
         page.locator('#gd-dir').select_option('1')
         expected=[(k,v,f) for k,(v,f) in vals.items() if v is not None and not f and v>=low]
         expected.sort(key=lambda x:(x[1],-x[0]))
-        assert expected
+        assert 0<len(expected)<len(valid), (expected,valid)
         with page.expect_download() as d:
             page.get_by_role('button',name='CSV ตามตัวกรอง',exact=True).click()
         with open(d.value.path(),encoding='utf-8-sig') as f:
@@ -293,6 +297,8 @@ with sync_playwright() as p:
             assert row['time_ict']==stamp(t) and abs(float(row['tilt_1_x'])-v)<0.000006 and row['tilt_1_x__fault']=='0',(row,t,v)
         print(name,'filtered CSV rows and independent averages',len(actual),flush=True)
         page.screenshot(path=f'qa/{name}_data_filtered.png')
+        page.locator('.gd-scroll').scroll_into_view_if_needed()
+        page.screenshot(path=f'qa/{name}_data_rows.png')
         # Invalid bounds do not alter the applied filter; empty dates return no rows.
         page.locator('#gd-max').fill(str(low-1))
         page.get_by_role('button',name='ใช้ตัวกรอง',exact=True).click()
@@ -319,7 +325,7 @@ with sync_playwright() as p:
         page.get_by_role('button',name='ใช้ช่วงเวลา',exact=True).click()
         assert 'ช่วงเวลาไม่ถูกต้อง' in page.locator('.gd-status').inner_text()
         # Raw source not mutated by selection, filtering or navigation.
-        raw_after=page.evaluate("""()=>{const s=STATIONS.find(s=>s.id==='st1'),n=s.n;const end=Math.floor((s.xs[n-1]-86400)/3600)*3600,start=end-86400,data=[];for(let i=0;i<n;i++)if(s.xs[i]>=start&&s.xs[i]<end+60)data.push([s.xs[i],Number.isFinite(s.CH.tilt_1_x[i])?s.CH.tilt_1_x[i]:null,s.FAULT?.tilt_1_x?.[i]||0]);return data;}""")
+        raw_after=page.evaluate("""()=>{const s=STATIONS.find(s=>s.id==='st1'),n=s.n;const start=Date.parse('2026-10-29T00:00:00+07:00')/1000,end=start+86400,data=[];for(let i=0;i<n;i++)if(s.xs[i]>=start&&s.xs[i]<end+60)data.push([s.xs[i],Number.isFinite(s.CH.tilt_1_x[i])?s.CH.tilt_1_x[i]:null,s.FAULT?.tilt_1_x?.[i]||0]);return data;}""")
         assert raw_after==raw['data']
         page.locator('#gd-period').select_option('7');page.locator('#gd-resolution').select_option('3600')
         page.get_by_role('button',name='ใช้ช่วงเวลา',exact=True).click()

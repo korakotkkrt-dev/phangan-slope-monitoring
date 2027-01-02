@@ -10,3 +10,17 @@
 .gd-cols{width:min(334px,calc(100vw - 16px));box-sizing:border-box;max-height:65vh;padding:10px}.gd-cols #gd-search{width:100%;box-sizing:border-box}.gd-pick-list label{display:flex;align-items:center;min-height:32px;gap:7px;overflow-wrap:anywhere}.gd-pick-list input{width:17px;height:17px;accent-color:#1f5e4e}
 body.ws-ready.ws-data #rb:not(.ws-advanced){display:none!important}
 @media(max-width:700px){.gd-tools{padding:9px}.gd-controls{gap:6px}.gd-field{flex:1 1 120px}.gd-field input,.gd-field select,.gd-action,#gd-search{font-size:16px;min-height:44px;min-width:0;box-sizing:border-box}.gd-field input[type=number]{width:100%}.gd-action{font-size:13px}.gd-cols .gd-action{font-size:12px}.gd-scroll{height:360px}.gd-status,.gd-hint{line-height:1.4}.gd-t{position:sticky}}
+
+.dq-hold .rtile.risk-ok{border-left-color:#819093!important;background:#f1f3f3!important;color:#43565b!important}.dq-hold .dg-warn{font-weight:600}
+
+/* On phones the two editable timestamps need the entire width. Preset ranges
+   show the actual interval in the status line instead of clipped disabled inputs. */
+@media(max-width:700px){
+ .gd-tools .gd-field:has(input[type=datetime-local]){flex:1 1 100%}
+ .gd-tools .gd-field:has(input[type=datetime-local]:disabled){display:none}
+ .gd-tools input[type=datetime-local]{width:100%;min-width:0}
+ .gd-tools .gd-controls select{width:100%}
+ .gd-filter-panel summary{min-height:34px;display:flex;align-items:center}
+ .gd-filter-panel summary::before{content:'▸';margin-right:6px}
+ .gd-filter-panel[open] summary::before{content:'▾'}
+}

@@ -57,6 +57,7 @@ replace_once(": 'All sensors reporting.');", ": (qualityReport.flag ? qualityRep
 replace_once("(criteriaEnabled ? '<span class=\"pill ' + stationRisk + '\">● ' + RISK_LABEL[stationRisk] + '</span>'", "(criteriaEnabled ? '<span class=\"pill ' + (stationRisk==='ok'&&window.PSWDataQuality(st.id).flag?'none':stationRisk) + '\">● ' + (stationRisk==='ok'&&window.PSWDataQuality(st.id).flag?'ตรวจสอบข้อมูลก่อนประเมิน':RISK_LABEL[stationRisk]) + '</span>'")
 replace_once("const lv = d.delayed && d.level === 'ok' ? 'stale' : d.level;", "const lv = d.level === 'ok' && (d.delayed || window.PSWDataQuality(meta.id).flag) ? 'stale' : d.level;")
 replace_once("WORDS[lv] + '</span></div>'", "(lv==='stale'?'ตรวจสอบข้อมูล':WORDS[lv]) + '</span></div>'")
+replace_once("wrap.className = 'overview-wrap';", "wrap.className = 'overview-wrap' + (window.PSWDataQuality(st.id).flag ? ' dq-hold' : '');")
 # Replace the existing data grid, preserving native navigation and export bridge.
 begin="  function buildData(dat){"
 end="  const helpEl = el('div'); helpEl.id = 'rb-help';"
