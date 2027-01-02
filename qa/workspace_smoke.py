@@ -153,6 +153,7 @@ with sync_playwright() as p:
         assert page.get_by_role('button',name='Auto trend',exact=True).is_visible()
         assert not page.locator('#psw-workspace select').nth(1).is_visible()
         assert page.locator('.ws-envelope-advanced').count()>0
+        assert page.locator('.ws-range-hint').is_visible()
         page.screenshot(path=f'qa/{name}_analysis.png')
         page.get_by_role('button',name='ข้อมูล / รายงาน',exact=True).click()
         page.locator('#page-data').wait_for()

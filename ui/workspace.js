@@ -41,7 +41,7 @@
     const groundBtn=btn('โมเดล 3D / DTM',()=>ground.open());
     window.PSWGroundPreview=ground;
     actions.append(reset,trend,maintenanceBtn,groundBtn,advanced);controls.append(stationField,timeField,sub,filters,actions);
-    const latest=el('output'),quality=el('output');ctx.append(latest,quality,el('span',null,'สถานะเดิมของเซ็นเซอร์ไม่ใช่คำรับรองเสถียรภาพของลาด'));
+    const latest=el('output'),quality=el('output'),rangeHint=el('span','ws-range-hint','Rainfall Envelope ใช้ช่วงวันที่ในกราฟ 24/72 ชม. เกณฑ์ AP-Model เป็นเกณฑ์เดิมของเว็บ ยังไม่ได้ยืนยันตรงกับเกณฑ์โครงการ');rangeHint.hidden=true;ctx.append(latest,quality,el('span',null,'สถานะเดิมของเซ็นเซอร์ไม่ใช่คำรับรองเสถียรภาพของลาด'),rangeHint);
     let view='map';
     const nbuttons={};
     const primary=[['map','ภาพรวมพื้นที่'],['overview','สถานี'],['analysis','วิเคราะห์'],['data','ข้อมูล / รายงาน']];
@@ -61,7 +61,7 @@
     function refresh(){
       document.body.classList.add('ws-ready');document.body.classList.toggle('ws-data',view==='data');
       for(const [id,b] of Object.entries(nbuttons)){const yes=id===(view==='readings'?'overview':view);if(yes)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
-      controls.hidden=view==='map';stationField.hidden=view==='map';timeField.hidden=!['readings','analysis'].includes(view)||(view==='analysis'&&native.analysisCategory()==='rainfall');
+      rangeHint.hidden=!(view==='overview'||(view==='analysis'&&native.analysisCategory()==='rainfall'));controls.hidden=view==='map';stationField.hidden=view==='map';timeField.hidden=!['readings','analysis'].includes(view)||(view==='analysis'&&native.analysisCategory()==='rainfall');
       sub.hidden=!['overview','readings'].includes(view);filters.hidden=view!=='readings';actions.hidden=view==='map';reset.hidden=view==='overview'||(view==='analysis'&&native.analysisCategory()==='rainfall');trend.hidden=view!=='analysis';
       for(const [id,b] of Object.entries(subButtons))b.setAttribute('aria-pressed',String(id===view));
       if(view==='analysis'){

@@ -59,3 +59,5 @@ body.ws-ready #chat-launcher{display:none!important}
  .ws-filter label{min-height:32px}
  .ws-actions .ws-action{min-height:44px}
 }
+
+.ws-range-hint{display:block;flex-basis:100%;color:#5e5140;font-size:12px}.ws-range-hint[hidden]{display:none}
