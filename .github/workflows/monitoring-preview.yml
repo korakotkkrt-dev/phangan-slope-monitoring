@@ -1,0 +1,33 @@
+name: Monitoring workspace preview QA
+
+on:
+  push:
+    branches: ["dot/monitoring-redesign"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Build stored snapshot (no live writes)
+        run: python tools/build.py
+      - name: Test desktop and phone
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 --directory dist > /tmp/preview-server.log 2>&1 &
+          python qa/workspace_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workspace-preview-screenshots
+          path: qa/*.png
+          if-no-files-found: ignore

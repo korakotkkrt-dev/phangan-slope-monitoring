@@ -1,0 +1,33 @@
+/* Geotechnical monitoring workspace: compact, responsive, no solver changes. */
+:root{--ws-ink:#253a42;--ws-bg:#edf1f2;--ws-line:#c9d2d5;--ws-accent:#1f5e4e}
+body{background:#edf1f2!important}
+#psw-workspace{position:relative;margin:0 0 16px;border:1px solid var(--ws-line);background:#fff;color:var(--ws-ink);border-radius:6px;font-family:system-ui,-apple-system,sans-serif;min-width:0}
+.ws-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#243b42;color:#fff;border-radius:5px 5px 0 0}
+.ws-title{font-size:14px;font-weight:650;letter-spacing:.02em}.ws-sub{font-size:11px;color:#d3e0e0}
+.ws-nav{display:flex;border-bottom:1px solid var(--ws-line);overflow-x:auto;gap:0;padding:0 8px;background:#f9faf9}
+#psw-workspace button,#psw-workspace select{font:inherit;cursor:pointer}
+.ws-nav button{border:0;border-bottom:3px solid transparent;background:transparent;padding:11px 14px;color:#45575c;white-space:nowrap;font-size:13px!important}
+.ws-nav button[aria-current=page]{color:var(--ws-accent);border-color:var(--ws-accent);font-weight:650;background:white}
+.ws-controls{display:flex;gap:10px 14px;align-items:end;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--ws-line)}
+.ws-field{display:grid;gap:4px;font-size:11px;color:#4a6269}.ws-field select,.ws-field input{border:1px solid #a9b8bc;background:white;color:#263b40;border-radius:4px;padding:7px;min-height:35px;font-size:13px}
+.ws-actions,.ws-segments{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ws-action,.ws-segments button{border:1px solid #b4c3c6;border-radius:4px;background:#fff;color:#263e43;padding:7px 10px;min-height:35px;font-size:12px!important}
+.ws-segments button[aria-pressed=true]{background:#e0f0e9;color:#174b3e;border-color:#1f5e4e;font-weight:600}
+.ws-context{display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;padding:8px 14px;font-size:12px;color:#52666b}
+.ws-context output{font-variant-numeric:tabular-nums}.ws-context output[data-warn=true]{font-weight:650;color:#9a4a14}
+.ws-filter{display:flex;gap:8px 15px;align-items:center;flex-wrap:wrap;font-size:13px}.ws-filter label{display:flex;align-items:center;gap:5px;white-space:nowrap}.ws-filter input{accent-color:#1f5e4e;width:16px;height:16px}
+#psw-workspace [hidden]{display:none!important}
+body.ws-ready #rb:not(.ws-advanced){display:none!important}
+body.ws-ready.ws-data #rb:not(.ws-advanced){display:block!important}
+body.ws-ready.ws-data #rb:not(.ws-advanced) .rb-top{display:none!important}
+body.ws-ready.ws-data #rb:not(.ws-advanced) .rb-body.on{display:flex!important}
+body.ws-ready .ws-advanced{border:1px solid #aebdc1!important}
+body.ws-ready .hm-card,body.ws-ready #charts .chart{box-shadow:none;border-radius:6px!important}
+body.ws-ready #hm-map{height:min(55vh,490px);min-height:300px}
+body.ws-ready .hm-grid{grid-template-columns:minmax(0,1fr) minmax(330px,390px)}
+body.ws-ready .hm-st{padding:14px 12px}
+body.ws-ready .hm-chip.ok{background:#f1f3f3;color:#43565b;border-color:#819093}
+body.ws-ready .hm-mk.ok{background:#607a70}
+body.ws-ready #psw-workspace button:focus-visible,body.ws-ready #psw-workspace select:focus-visible{outline:2px solid #1e6c8b;outline-offset:2px}
+@media(max-width:900px){body.ws-ready .hm-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){#psw-workspace{margin-bottom:12px}.ws-head{padding:10px 12px}.ws-sub{font-size:10px}.ws-nav{padding:0 3px}.ws-nav button{flex:1 0 auto;padding:10px 9px;min-height:44px;font-size:12px!important}.ws-controls{padding:10px;gap:8px}.ws-field{flex:1 1 100px}.ws-field select,.ws-field input{font-size:16px;min-height:44px;max-width:100%}.ws-action,.ws-segments button{min-height:44px}.ws-filter label{min-height:38px}.ws-context{padding:8px 10px;font-size:11px}.ws-filter{gap:4px 10px}body.ws-ready #hm-map{min-height:250px;height:38vh}}

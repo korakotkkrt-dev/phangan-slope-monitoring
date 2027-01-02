@@ -1,0 +1,40 @@
+# GGS Geotechnical Monitoring — redesign
+
+Development branch only. Existing public Pages deployment stays on main.
+The current checkpoint is a workspace shell over the existing native charts,
+filters, data table and station data. It is not a new risk model.
+
+## Design objective
+One link for desktop and phone. Engineering workspace, not a promotional
+dashboard. Four task-based pages: area overview, station monitoring, event
+analysis, data/reporting. Preserve data availability and legacy tools.
+A visible date/station context must accompany each chart. A missing or
+unverified measurement must never imply a safe slope.
+
+## Checkpoints
+1. Responsive task navigation, shared chart category/date controls and
+   explicit advanced tools. Verify real desktop and mobile use. This branch
+   has no production deployment, and this phase has not yet passed browser QA.
+2. Structured field/maintenance events: original reading preserved;
+   instrument identity separate from installation identity; start/end timestamps;
+   reinstall/zero change vs relocation; author and evidence; mark the chart,
+   never automatically join two locations. Editable viewing filters separate
+   from correction records. No private field evidence published to this public repo.
+3. Data quality and warning display: stale/invalid/unknown distinct from risk.
+   Compare project report thresholds to native AP thresholds and rolling
+   vs calendar aggregation; owner verifies criteria before changes to alerts.
+4. 3D ground model / DTM editor, imported georeferenced survey assets,
+   derived surfaces and sensor locations with CRS, elevation, orientation,
+   depth and installation history. Preserve measured original; derived DTM
+   versions editable and exportable. Use 2D map as default, load 3D on demand.
+5. Link validated GeoSection seepage/stability engine with field measurements;
+   preserve calibration parameter bounds, fit diagnostics and holdout events.
+6. Retrieval and tool-calling geotechnical AI across verified projects.
+   AI advises and cites evidence; engineer validates safety decisions.
+
+## Release gate
+Validate stored-snapshot UI and live read-only sync separately, at desktop and
+mobile viewport; check station switching, graph/date filters, corrections,
+raw-data preservation, export and controls. Report any visual or data defects.
+Do not change main, live alarm thresholds, data files, shared settings or
+public Pages until preview has been reviewed.
