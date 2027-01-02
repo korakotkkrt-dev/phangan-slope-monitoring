@@ -40,4 +40,7 @@ Do not change main, live alarm thresholds, data files, shared settings or
 public Pages until preview has been reviewed.
 
 ## CP3
-Local-only maintenance records with Bangkok event time, channel, installation ID, original/new position and optional baselines; append-only correction links, station-scoped export and time-series overlay. Unit tests pass; browser integration is pending. User-entered records are not pushed to GitHub or the shared settings. No changes to risk model, raw readings or automatic offset/segment handling. Next: mobile compact layout, scoped cross-device data storage design and actual survey-based 3D rather than fake terrain.
+Local-only maintenance records with Bangkok event time, channel, installation ID, original/new position and optional baselines; append-only correction links, station-scoped export and time-series overlay. Unit tests pass; Chromium integration passed on desktop and phone (form save, installation ID, station scope, selection/reset and station switching). User-entered records are not pushed to GitHub or the shared settings. No changes to risk model, raw readings or automatic offset/segment handling. Next: scoped cross-device data storage design and actual survey-based 3D rather than fake terrain.
+
+## CP4 groundwork
+Local-only ESRI ASC reader/terrain core: center/corner convention, north-first ASC rows, no-data coverage, immutable derived elevations, explicit projected CRS/metre units and vertical datum, measured sensor elevation or depth, and installation identity. Synthetic unit fixtures only, not a field model or a rendered editor. UI and import/export are still to be built, no public survey uploads.

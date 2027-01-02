@@ -14,3 +14,5 @@
 #maintenance-log output{font-weight:600;color:#1f5e4e}
 #maintenance-log details{border-top:1px solid #d5dfe0;padding:9px 0}#maintenance-log details p{margin:4px 0;overflow-wrap:anywhere}#maintenance-log details small{color:#61767b;overflow-wrap:anywhere}
 @media(max-width:700px){#maintenance-log{padding:12px;max-height:94vh}#maintenance-log form{grid-template-columns:minmax(0,1fr)}#maintenance-log input,#maintenance-log select,#maintenance-log textarea{font-size:16px;min-height:44px}#maintenance-log button{min-height:44px}}
+
+@media(max-width:700px){#maintenance-log header{position:sticky;top:-12px;z-index:2;background:white;padding:8px 0!important}}
