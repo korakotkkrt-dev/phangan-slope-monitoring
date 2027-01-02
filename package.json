@@ -1,0 +1,7 @@
+{
+  "name": "phangan-monitoring-local-geotiff",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pinned GeoTIFF.js browser reader, no network runtime",
+  "dependencies": {"geotiff": "2.1.3"}
+}

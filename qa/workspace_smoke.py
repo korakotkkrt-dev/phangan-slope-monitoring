@@ -1,7 +1,8 @@
 from playwright.sync_api import sync_playwright
-import os
+import os,json,base64,hashlib
 from pathlib import Path
 URL='http://127.0.0.1:8765/'
+TIFF_FIXTURES=json.loads((Path(__file__).parent/'geotiff_fixtures.json').read_text())
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),headless=True,args=['--no-sandbox'])
     for name,size in [('desktop',{'width':1440,'height':960}),('phone',{'width':390,'height':844})]:
@@ -148,6 +149,92 @@ with sync_playwright() as p:
         page.wait_for_function("document.querySelector('#gw-versions').options.length===1")
         gw.get_by_role('button',name='ปิด',exact=True).click()
         page.locator('#psw-workspace select').nth(0).select_option('st1')
+        # Real GDAL-generated compressed GeoTIFF, never a simulated import.
+        page.get_by_role('button',name='โมเดล 3D / DTM',exact=True).click()
+        gw=page.locator('#ground-workspace');gw.wait_for()
+        f=TIFF_FIXTURES['area'];raw=base64.b64decode(f['base64'])
+        assert hashlib.sha256(raw).hexdigest()==f['sha256']
+        page.locator('#gw-file').set_input_files({'name':f['name'],'mimeType':'image/tiff','buffer':raw})
+        page.locator('#gw-crs').fill('EPSG:32648');page.locator('#gw-datum').fill('QA datum only')
+        page.locator('#gw-units').check()
+        gw.get_by_role('button',name='เปิด DTM',exact=True).click()
+        page.wait_for_function("document.querySelector('.gw-message').textContent.includes('ยืนยันว่าไฟล์เป็นผิวดิน')")
+        page.locator('#gw-ground-confirmed').check()
+        gw.get_by_role('button',name='เปิด DTM',exact=True).click()
+        page.wait_for_function("document.querySelector('.gw-message').textContent.includes('ไม่ตรงกับ CRS')")
+        assert page.evaluate("PSWGroundPreview.inspect().sourceKind==='asc'")
+        page.locator('#gw-crs').fill('EPSG:32647')
+        page.once('dialog',lambda d:d.accept())
+        gw.get_by_role('button',name='เปิด DTM',exact=True).click()
+        page.wait_for_function("PSWGroundPreview.inspect()?.sourceKind==='geotiff'")
+        state=page.evaluate("()=>{const a=PSWGroundPreview.inspect();return {x0:a.x0,y0:a.y0,cell:a.cell,hash:a.sourceHash,original:Array.from(a.original,v=>Number.isNaN(v)?null:v),meta:a.metadata.geoMetadata}}")
+        assert state['original']==f['expected'] and state['hash']==f['sha256'] and state['x0']==f['x0'] and state['y0']==f['y0'] and state['cell']==f['cell']
+        assert state['meta']['rasterType']==1
+        gw.get_by_text('2 · ตรวจ/แก้ผิวดิน',exact=True).click()
+        page.locator('#gw-col').fill('2');page.locator('#gw-row').fill('10');page.locator('#gw-newz').fill('25');page.locator('#gw-reason').fill('QA nodata refusal')
+        gw.get_by_role('button',name='บันทึกการแก้ไข',exact=True).click()
+        page.wait_for_function("document.querySelector('.gw-message').textContent.includes('NoData interpolation')")
+        assert page.evaluate('PSWGroundPreview.inspect().edits.length===0')
+        page.locator('#gw-col').fill('4');page.locator('#gw-row').fill('3');page.locator('#gw-newz').fill(str(f['expected'][55]+.75));page.locator('#gw-reason').fill('QA TIFF edit only')
+        gw.get_by_role('button',name='บันทึกการแก้ไข',exact=True).click()
+        assert page.evaluate('PSWGroundPreview.inspect().grid[55]-PSWGroundPreview.inspect().original[55]')==.75
+        gw.get_by_text('2 · ตรวจ/แก้ผิวดิน',exact=True).click()
+        gw.get_by_text('3 · วางเซ็นเซอร์',exact=True).click()
+        page.locator('#gw-channel').select_option('tilt_1_x');page.locator('#gw-instrument').fill('QA-TIFF-T1');page.locator('#gw-installation').fill('QA-TIFF-I1')
+        page.locator('#gw-x').fill(str(f['x0']+4*f['cell']));page.locator('#gw-y').fill(str(f['y0']+3*f['cell']));page.locator('#gw-depth').fill('.30')
+        gw.get_by_role('button',name='เพิ่มตำแหน่งเซ็นเซอร์',exact=True).click()
+        assert abs(page.evaluate('PSWGroundPreview.inspect().sensors[0].sensorZ')-(f['expected'][55]+.75-.30))<1e-9
+        gw.get_by_text('3 · วางเซ็นเซอร์',exact=True).click()
+        gw.get_by_role('button',name='3D',exact=True).click()
+        page.locator('#gw-canvas').scroll_into_view_if_needed()
+        page.wait_for_function("document.querySelector('.gw-info').textContent.includes('GeoTIFF DTM raster')")
+        page.screenshot(path=f'qa/{name}_geotiff_3d.png')
+        gw.get_by_role('button',name='Section',exact=True).click()
+        page.locator('#gw-canvas').scroll_into_view_if_needed();page.screenshot(path=f'qa/{name}_geotiff_section.png')
+        # CP6 file panel may retain previously expanded state.
+        if not gw.locator('#gw-versions').is_visible():gw.get_by_text('4 · ไฟล์โครงการ',exact=True).click()
+        with page.expect_download() as tifd:
+            gw.get_by_role('button',name='ส่งออกโครงการ JSON',exact=True).click()
+        tifjson=json.loads(Path(tifd.value.path()).read_text())
+        assert tifjson['schema']==2 and tifjson['sourceHash']==f['sha256'] and base64.b64decode(tifjson['sourceBase64'])==raw
+        assert tifjson['metadata']['geoMetadata']['epsg']==32647
+        gw.get_by_role('button',name='บันทึกฉบับใหม่ในเครื่อง',exact=True).click()
+        page.wait_for_function("document.querySelector('#gw-versions').options.length===4")
+        page.wait_for_function("document.querySelector('.gw-message').textContent.includes('บันทึกฉบับใหม่ในเครื่องแล้ว')")
+        version=page.locator('#gw-versions').input_value();assert version
+        gw.get_by_role('button',name='ปิด',exact=True).click()
+        page.reload(wait_until='domcontentloaded');page.locator('#psw-workspace').wait_for(timeout=90000)
+        page.get_by_role('button',name='กราฟตรวจวัด',exact=True).click()
+        page.get_by_role('button',name='โมเดล 3D / DTM',exact=True).click()
+        gw=page.locator('#ground-workspace');gw.wait_for()
+        assert page.evaluate('PSWGroundPreview.inspect()===null')
+        gw.get_by_text('4 · ไฟล์โครงการ',exact=True).click()
+        page.wait_for_function("document.querySelector('#gw-versions').options.length===4")
+        page.locator('#gw-versions').select_option(version)
+        gw.get_by_role('button',name='เปิดฉบับจากเครื่อง',exact=True).click()
+        page.wait_for_function("document.querySelector('.gw-message').textContent.includes('ตรวจ SHA-256 ตรงกัน')")
+        state=page.evaluate("()=>{const a=PSWGroundPreview.inspect();return {hash:a.sourceHash,original:Array.from(a.original,v=>Number.isNaN(v)?null:v),delta:a.grid[55]-a.original[55],sensor:a.sensors[0].installationId}}")
+        assert state=={'hash':f['sha256'],'original':f['expected'],'delta':.75,'sensor':'QA-TIFF-I1'}
+        # Corrupt one byte in original TIFF, leaving hash unchanged. Reject before replace.
+        bad=bytearray(raw);bad[-1]^=1;tifjson['sourceBase64']=base64.b64encode(bad).decode()
+        page.locator('#gw-project').set_input_files({'name':'tampered_tiff.json','mimeType':'application/json','buffer':json.dumps(tifjson).encode()})
+        gw.get_by_role('button',name='เปิดโครงการ',exact=True).click()
+        page.wait_for_function("document.querySelector('.gw-message').textContent.includes('SHA-256 ต้นฉบับไม่ตรง')")
+        assert page.evaluate('PSWGroundPreview.inspect().edits.length===1')
+        gw.get_by_role('button',name='ปิด',exact=True).click()
+        page.locator('#psw-workspace select').nth(0).select_option('st2')
+        page.get_by_role('button',name='โมเดล 3D / DTM',exact=True).click()
+        gw=page.locator('#ground-workspace')
+        assert page.evaluate('PSWGroundPreview.inspect()===null')
+        fpoint=TIFF_FIXTURES['point']
+        page.locator('#gw-file').set_input_files({'name':fpoint['name'],'mimeType':'image/tiff','buffer':base64.b64decode(fpoint['base64'])})
+        page.locator('#gw-crs').fill('EPSG:32647');page.locator('#gw-datum').fill('QA datum only');page.locator('#gw-units').check();page.locator('#gw-ground-confirmed').check()
+        gw.get_by_role('button',name='เปิด DTM',exact=True).click()
+        page.wait_for_function("PSWGroundPreview.inspect()?.sourceKind==='geotiff'")
+        state=page.evaluate("()=>{const a=PSWGroundPreview.inspect();return {x0:a.x0,y0:a.y0,cell:a.cell,hash:a.sourceHash,original:Array.from(a.original,v=>Number.isNaN(v)?null:v),meta:a.metadata.geoMetadata}}")
+        assert state['x0']==fpoint['x0'] and state['y0']==fpoint['y0'] and state['original']==fpoint['expected'] and state['hash']==fpoint['sha256'] and state['meta']['rasterType']==2
+        gw.get_by_role('button',name='ปิด',exact=True).click()
+        page.locator('#psw-workspace select').nth(0).select_option('st1')
         page.get_by_role('button',name='วิเคราะห์',exact=True).click()
         assert page.evaluate("activePage==='analysis'")
         assert page.get_by_role('button',name='Auto trend',exact=True).is_visible()
@@ -164,7 +251,7 @@ with sync_playwright() as p:
         page.get_by_role('button',name='ภาพรวมพื้นที่',exact=True).click()
         page.locator('#home').wait_for()
         assert page.evaluate('document.body.classList.contains("home-on")')
-        print(name,'PASS map / station / readings / date / filter / maintenance / 3D DTM import / edit / placement / export-import / local-save / reload / SHA-256 rejection / station isolation / analysis / data / station switch / return, errors',errors)
+        print(name,'PASS map / station / readings / date / filter / maintenance / 3D DTM import / edit / placement / export-import / local-save / reload / SHA-256 rejection / station isolation / GeoTIFF Area+Point / GDAL cell check / TIFF binary roundtrip / raw hash rejection / analysis / data / station switch / return, errors',errors)
         assert not errors,errors
         page.close()
     browser.close()

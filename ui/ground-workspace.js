@@ -8,7 +8,7 @@
   const fmt1=v=>Number.isFinite(v)?v.toFixed(1):'—';
   const finiteInput=(v,label)=>{if(String(v).trim()===''||!Number.isFinite(num(v)))throw Error('ระบุ '+label+' เป็นตัวเลข');return num(v);};
   function mount(getStation,getChannels){
-    const T=root.PSWTerrain,projects=new Map();
+    const T=root.PSWTerrain,G=root.PSWGeoTIFF,projects=new Map();
     const dialog=el('dialog',null,'gw-dialog');dialog.id='ground-workspace';
     const heading=el('header',null,'gw-head'),title=el('h2','Ground model / DTM'),status=el('span','', 'gw-status');
     const button=(label,fn,cls='')=>{const b=el('button',label,cls);b.type='button';b.onclick=fn;return b;};
@@ -28,22 +28,36 @@
     function group(label,open=true){const d=el('details',null,'gw-group');d.open=open;d.append(el('summary',label));const inner=el('div',null,'gw-fields');d.append(inner);panel.append(d);return inner;}
     const gImport=group('1 · นำเข้า DTM'),gEdit=group('2 · ตรวจ/แก้ผิวดิน',false),gSensor=group('3 · วางเซ็นเซอร์',false),gSave=group('4 · ไฟล์โครงการ',false);
     function field(parent,id,label,type='text'){const l=el('label',label),i=el('input');i.id='gw-'+id;i.type=type;if(type==='number')i.step='any';l.htmlFor=i.id;l.append(i);parent.append(l);return i;}
-    const file=field(gImport,'file','ไฟล์ ESRI ASCII (.asc)','file');file.accept='.asc,.txt,.grd';
+    const file=field(gImport,'file','ไฟล์ DTM (.asc, .tif, .tiff)','file');file.accept='.asc,.txt,.grd,.tif,.tiff';
     const crs=field(gImport,'crs','ระบบพิกัดฉาก (EPSG / Local grid)');crs.placeholder='เช่น EPSG:32647';
     const datum=field(gImport,'datum','อ้างอิงระดับ (Vertical datum)');datum.placeholder='เช่น รทก. หรือหมุด BM';
     const unitLabel=el('label','ยืนยันพิกัดราบและระดับเป็นเมตร','gw-units-label');const units=el('input');units.type='checkbox';units.id='gw-units';unitLabel.prepend(units);gImport.append(unitLabel);
-    const load=button('เปิด DTM',async()=>{try{
-      const selected=file.files[0];if(!selected)throw Error('เลือกไฟล์ DTM ก่อน');
-      const c=crs.value.trim(),d=datum.value.trim();
-      if(!c||!d||c.toUpperCase()==='UNSPECIFIED'||d.toUpperCase()==='UNSPECIFIED'||!units.checked)throw Error('ยืนยัน CRS, datum และหน่วยเมตรก่อน');
-      if(/EPSG\s*:\s*(4326|4258|4269|4979)$/i.test(c))throw Error('ต้องแปลงพิกัดภูมิศาสตร์เป็นพิกัดฉากก่อน');
-      if(selected.size>64*1024*1024)throw Error('ไฟล์เกิน 64 MB สำหรับรุ่นทดลอง');
-      const key=station,text=await selected.text();if(station!==key)return;
-      if(current()?.sourceText&&!root.confirm('แทนที่โครงการของสถานีนี้ในหน่วยความจำหรือไม่? ส่งออกก่อนหากยังไม่ได้เก็บ'))return;
-      const metadata={crs:c,verticalDatum:d,horizontalUnit:'m',verticalUnit:'m',name:selected.name};
-      setProject(text,metadata,[],[]);
-      say('นำเข้าแล้ว — ค่าระดับต้นฉบับคงเดิม');
-    }catch(e){say(e.message,true);}});gImport.append(load);
+    const groundLabel=el('label','GeoTIFF: ยืนยันผิวดิน DTM ที่กรองสิ่งปกคลุมแล้ว (ไม่ใช่ DSM)','gw-units-label');
+    const groundConfirmed=el('input');groundConfirmed.type='checkbox';groundConfirmed.id='gw-ground-confirmed';groundLabel.prepend(groundConfirmed);groundLabel.hidden=true;gImport.append(groundLabel);
+    const fileHint=el('p','GeoTIFF: 1 band, projected EPSG, square pixel, ≤24 MB; ASC ≤64 MB','gw-storage-note');gImport.append(fileHint);
+    file.onchange=()=>{groundConfirmed.checked=false;groundLabel.hidden=!/\.tiff?$/i.test(file.files[0]?.name||'');};
+
+    const load=button('เปิด DTM',async()=>{
+      load.disabled=true;const key=station;
+      try{
+        const selected=file.files[0];if(!selected)throw Error('เลือกไฟล์ DTM ก่อน');
+        const c=crs.value.trim(),d=datum.value.trim();
+        if(!c||!d||c.toUpperCase()==='UNSPECIFIED'||d.toUpperCase()==='UNSPECIFIED'||!units.checked)throw Error('ยืนยัน CRS, datum และหน่วยเมตรก่อน');
+        if(/EPSG\s*:\s*(4326|4258|4269|4979)$/i.test(c))throw Error('ต้องแปลงพิกัดภูมิศาสตร์เป็นพิกัดฉากก่อน');
+        const tiff=/\.tiff?$/i.test(selected.name);
+        if(selected.size>(tiff?G.MAX_TIFF_BYTES:64*1024*1024))throw Error(tiff?'GeoTIFF เกิน 24 MB':'ASC เกิน 64 MB');
+        if(tiff&&!groundConfirmed.checked)throw Error('ยืนยันว่าไฟล์เป็นผิวดิน DTM (ไม่ใช่ DSM)');
+        const metadata={crs:tiff?c.toUpperCase().replace(/\s/g,''):c,verticalDatum:d,horizontalUnit:'m',verticalUnit:'m',name:selected.name,groundConfirmed:tiff?true:undefined};
+        let source,original;
+        say('กำลังอ่านไฟล์ในเครื่อง…');
+        if(tiff){const raw=new Uint8Array(await selected.arrayBuffer());original=await G.read(raw,metadata);source={kind:'geotiff',base64:G.toBase64(raw),hash:await sha(raw)};metadata.crs=original.crs;metadata.geoMetadata=original.geoMetadata;}
+        else{const sourceText=await selected.text();original=T.parseAsc(sourceText,metadata);source={kind:'asc',text:sourceText,hash:await sha(sourceText)};}
+        if(station!==key)return;
+        if(current()&&!root.confirm('แทนที่โครงการของสถานีนี้ในหน่วยความจำหรือไม่? ส่งออกก่อนหากยังไม่ได้เก็บ'))return;
+        setProject(source,original,metadata,[],[]);
+        say(tiff?'นำเข้า GeoTIFF แล้ว — เก็บไบต์ต้นฉบับ SHA-256 '+source.hash.slice(0,12):'นำเข้าแล้ว — ค่าระดับต้นฉบับคงเดิม');
+      }catch(e){say(e.message,true);}finally{load.disabled=false;}
+    });gImport.append(load);
     const col=field(gEdit,'col','คอลัมน์จากตะวันตก (0 เริ่มต้น)','number'),row=field(gEdit,'row','แถวจากใต้ (0 เริ่มต้น)','number');
     col.step=row.step='1';col.min=row.min='0';
     const currentZ=el('output','เลือกเซลล์ใน Plan หรือกรอกแถว/คอลัมน์');gEdit.append(currentZ);
@@ -86,16 +100,31 @@
         t.oncomplete=()=>resolve(req.result);t.onerror=()=>reject(t.error||req.error);t.onabort=()=>reject(t.error||Error('การบันทึกถูกยกเลิก'));
       });
     }
-    async function sha(text){
+    async function sha(data){
       if(!root.crypto?.subtle)throw Error('ต้องเปิดผ่าน HTTPS หรือ localhost เพื่อยืนยัน SHA-256');
-      const buffer=await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+      const buffer=await root.crypto.subtle.digest('SHA-256',typeof data==='string'?new TextEncoder().encode(data):data);
       return Array.from(new Uint8Array(buffer),v=>v.toString(16).padStart(2,'0')).join('');
     }
-    function snapshot(p,key){return {schema:1,station:key,metadata:structuredClone(p.metadata),sourceText:p.sourceText,edits:structuredClone(p.edits),sensors:structuredClone(p.sensors)};}
+    function snapshot(p,key){
+      const common={station:key,metadata:structuredClone(p.metadata),edits:structuredClone(p.edits),sensors:structuredClone(p.sensors),sourceHash:p.source.hash};
+      return p.source.kind==='geotiff'?{schema:2,...common,sourceKind:'geotiff',sourceBase64:p.source.base64}:{schema:1,...common,sourceText:p.source.text};
+    }
     async function validated(o,key){
-      if(o.schema!==1||o.station!==key||typeof o.sourceText!=='string'||!Array.isArray(o.edits)||!Array.isArray(o.sensors)||!o.metadata)throw Error('ไฟล์ไม่ตรงสถานีหรือรูปแบบโครงการ');
-      if(o.sourceHash && (typeof o.sourceHash!=='string'||o.sourceHash!==await sha(o.sourceText)))throw Error('SHA-256 ต้นฉบับไม่ตรง — ไม่เปิดไฟล์ที่แก้ไขหรือเสียหาย');
-      return o;
+      if(!o||![1,2].includes(o.schema)||o.station!==key||!Array.isArray(o.edits)||!Array.isArray(o.sensors)||!o.metadata)throw Error('ไฟล์ไม่ตรงสถานีหรือรูปแบบโครงการ');
+      let source,original;
+      if(o.schema===2){
+        if(o.sourceKind!=='geotiff'||typeof o.sourceHash!=='string'||!o.sourceHash)throw Error('GeoTIFF project ต้องมีชนิดไฟล์และ SHA-256');
+        const raw=G.fromBase64(o.sourceBase64),hash=await sha(raw);
+        if(o.sourceHash!==hash)throw Error('SHA-256 ต้นฉบับไม่ตรง — ไม่เปิดไฟล์ที่แก้ไขหรือเสียหาย');
+        original=await G.read(raw,o.metadata);
+        source={kind:'geotiff',base64:o.sourceBase64,hash};o.metadata.crs=original.crs;o.metadata.geoMetadata=original.geoMetadata;
+      }else{
+        if(typeof o.sourceText!=='string'||o.sourceText.length>64*1024*1024)throw Error('ASC ไม่ถูกต้องหรือเกินขนาด');
+        const hash=await sha(o.sourceText);
+        if(o.sourceHash&&(typeof o.sourceHash!=='string'||o.sourceHash!==hash))throw Error('SHA-256 ต้นฉบับไม่ตรง — ไม่เปิดไฟล์ที่แก้ไขหรือเสียหาย');
+        original=T.parseAsc(o.sourceText,o.metadata);source={kind:'asc',text:o.sourceText,hash};
+      }
+      return {source,original,metadata:o.metadata,edits:o.edits,sensors:o.sensors,hashVerified:!!o.sourceHash};
     }
     const storageNote=el('p','บันทึกเป็นฉบับใหม่ทุกครั้งในเบราว์เซอร์นี้เท่านั้น ไม่ซิงก์ข้ามเครื่อง; สำรอง JSON ไว้เสมอ','gw-storage-note');
     const versions=el('select');versions.id='gw-versions';versions.setAttribute('aria-label','ฉบับที่เก็บในเครื่อง');
@@ -109,7 +138,7 @@
     }
     const localSave=button('บันทึกฉบับใหม่ในเครื่อง',async()=>{
       localSave.disabled=true;const key=station;
-      try{const p=need(),o=snapshot(p,key);o.sourceHash=await sha(o.sourceText);
+      try{const p=need(),o=snapshot(p,key);
         const v={id:root.crypto.randomUUID(),station:key,savedAt:new Date().toISOString(),title:o.metadata.name||'DTM',editsCount:o.edits.length,project:o};
         await tx('readwrite',(store,meta)=>{const {project,...info}=v;meta.add(info);return store.add(v);});
         if(station===key){await refreshVersions();versions.value=v.id;say('บันทึกฉบับใหม่ในเครื่องแล้ว · SHA-256 '+o.sourceHash.slice(0,12));}
@@ -119,8 +148,8 @@
       const key=station,id=versions.value;try{if(!id)throw Error('เลือกฉบับก่อน');const result=await tx('readonly',store=>store.get(id));
         if(!result||result.station!==key)throw Error('ไม่พบฉบับของสถานีนี้');
         const o=await validated(result.project,key);if(station!==key)return;
-        if(current()?.sourceText&&!root.confirm('เปิดฉบับที่เลือกแทนโครงการในหน่วยความจำหรือไม่? ข้อมูลที่บันทึกไว้ยังคงอยู่'))return;
-        setProject(o.sourceText,o.metadata,o.edits,o.sensors);say('เปิดฉบับจากเครื่องแล้ว · ตรวจ SHA-256 ตรงกัน');
+        if(current()&&!root.confirm('เปิดฉบับที่เลือกแทนโครงการในหน่วยความจำหรือไม่? ข้อมูลที่บันทึกไว้ยังคงอยู่'))return;
+        setProject(o.source,o.original,o.metadata,o.edits,o.sensors);say(o.hashVerified?'เปิดฉบับจากเครื่องแล้ว · ตรวจ SHA-256 ตรงกัน':'เปิดฉบับเก่าจากเครื่องแล้ว · ไม่มี hash ต้นฉบับ');
       }catch(e){say(e.message,true);}
     });
     const erase=button('ลบฉบับที่เลือกในเครื่อง',async()=>{
@@ -132,26 +161,26 @@
     });
     gSave.append(localSave,localOpen,erase);
     const save=button('ส่งออกโครงการ JSON',async()=>{
-      try{const p=need(),data=snapshot(p,station);data.sourceHash=await sha(data.sourceText);const u=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));const a=el('a');a.href=u;a.download='GGS-'+data.station+'-ground.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);say('ส่งออกไฟล์พร้อม SHA-256 ต้นฉบับ');
+      try{const p=need(),data=snapshot(p,station);const u=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));const a=el('a');a.href=u;a.download='GGS-'+data.station+'-ground.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);say('ส่งออกไฟล์พร้อม SHA-256 ต้นฉบับ');
       }catch(e){say(e.message,true);}
     });
     const restore=field(gSave,'project','เปิดโครงการที่บันทึก (.json)','file');restore.accept='.json';
     const reopen=button('เปิดโครงการ',async()=>{
       const key=station;try{const f=restore.files[0];if(!f||f.size>80*1024*1024)throw Error('เลือกไฟล์โครงการขนาดไม่เกิน 80 MB');const o=await validated(JSON.parse(await f.text()),key);if(station!==key)return;
-        if(current()?.sourceText&&!root.confirm('แทนที่โครงการชั่วคราวของสถานีนี้หรือไม่?'))return;
-        setProject(o.sourceText,o.metadata,o.edits,o.sensors);say('เปิดโครงการที่บันทึกแล้ว');
+        if(current()&&!root.confirm('แทนที่โครงการชั่วคราวของสถานีนี้หรือไม่?'))return;
+        setProject(o.source,o.original,o.metadata,o.edits,o.sensors);say('เปิดโครงการที่บันทึกแล้ว'+(o.hashVerified?' · ตรวจ SHA-256 ตรงกัน':' · ไฟล์เก่าที่ไม่มี hash'));
       }catch(e){say(e.message,true);}
     });gSave.append(save,reopen);
     let station='st1',yaw=-.45,pitch=.60,zoom=1,pan=[0,0],screen=null,frame=0,drag=null;
     function current(){return projects.get(station);}
     function need(){const p=current();if(!p)throw Error('นำเข้า DTM ก่อน');return p;}
     function say(t,bad=false){message.textContent=t;message.dataset.error=String(bad);}
-    function setProject(sourceText,metadata,edits,sensors){
+    function setProject(source,original,metadata,edits,sensors){
       if(!metadata.crs||!metadata.verticalDatum||metadata.horizontalUnit!=='m'||metadata.verticalUnit!=='m'||metadata.crs==='UNSPECIFIED'||metadata.verticalDatum==='UNSPECIFIED'||/EPSG\s*:\s*(4326|4258|4269|4979)$/i.test(metadata.crs))throw Error('โครงการต้องมี CRS ฉากและ datum หน่วยเมตร');
       if(edits.length>10000||sensors.length>500)throw Error('โครงการเกินขีดจำกัดรุ่นทดลอง');
-      const original=T.parseAsc(sourceText,metadata);const derived=T.derive(original,edits);
+      const derived=T.derive(original,edits);
       const ids=new Set();for(const s of sensors){if(s.station!==station||s.crs!==metadata.crs||s.verticalDatum!==metadata.verticalDatum||!Number.isFinite(s.sensorZ)||!s.instrumentId||!s.installationId||ids.has(s.installationId)||!Number.isFinite(T.sample(original,s.x,s.y)))throw Error('ข้อมูลเซ็นเซอร์ไม่ตรงกับโครงการ');ids.add(s.installationId);}
-      projects.set(station,{sourceText,metadata,original,grid:derived,edits:[...edits],sensors:[...sensors],renderMesh:null});
+      projects.set(station,{source,metadata,original,grid:derived,edits:[...edits],sensors:[...sensors],renderMesh:null});
       crs.value=metadata.crs;datum.value=metadata.verticalDatum;units.checked=true;col.max=original.nx-1;row.max=original.ny-1;col.value=Math.floor(original.nx/2);row.value=Math.floor(original.ny/2);refreshCell();renderSensorList();fit();render();
     }
     function refreshCell(){
@@ -184,7 +213,7 @@
       for(const [k,b] of Object.entries(views))b.setAttribute('aria-pressed',String(k===mode));
       const p=current();if(!p){ctx.fillStyle='#52666b';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText('นำเข้าไฟล์ DTM ของสถานีนี้',w/2,h/2);info.textContent='ไม่แสดงพื้นผิวหรือเซ็นเซอร์สมมติ';viewNote.textContent='ยังไม่ได้เลือกไฟล์สำรวจ';screen=null;legend.hidden=true;return;}
       const g=p.grid,m=bounds(p);legend.hidden=mode==='section';const legendKey=fmt1(m.lo)+'|'+fmt1(m.hi);if(legend.dataset.range!==legendKey){legend.replaceChildren(el('span',fmt1(m.lo)+' m'),el('span',null,'gw-elevation-ramp'),el('span',fmt1(m.hi)+' m'));legend.dataset.range=legendKey;}viewNote.textContent=mode==='section'?'Section ตามแถว Y ที่เลือก; เส้นประคือผิวเดิม ไม่ขยายแกนตั้ง':mode==='plan'?'Plan: คลิกเลือกเซลล์ และกรอก X/Y ให้เซ็นเซอร์':'3D orthographic: ลากหมุน • Shift / Pan ลากเลื่อน • เลื่อนล้อซูม';
-      info.textContent=g.name+' · '+g.nx+' × '+g.ny+' · cell '+g.cell+' m · '+g.crs+' · datum '+g.verticalDatum+' · edits '+p.edits.length+' · sensors '+p.sensors.length+' · '+(m.previewOnly?'preview stride '+m.stride:'full grid render')+' · Z '+fmt1(m.lo)+'–'+fmt1(m.hi)+' m';
+      info.textContent=g.name+' · '+g.sourceKind+' · '+g.sourceConvention+' · SHA '+p.source.hash.slice(0,12)+' · '+g.nx+' × '+g.ny+' · cell '+g.cell+' m · '+g.crs+' · datum '+g.verticalDatum+' · edits '+p.edits.length+' · sensors '+p.sensors.length+' · '+(m.previewOnly?'preview stride '+m.stride:'full grid render')+' · Z '+fmt1(m.lo)+'–'+fmt1(m.hi)+' m';
       let scale=Math.max(.001,Math.min(w,h)*.78/Math.max(Math.hypot(m.w,m.h,m.hi-m.lo),g.cell))*zoom;
       if(mode==='section'){paintSection(ctx,w,h,p,m);return;}
       const yy=mode==='plan'?0:yaw,pp=mode==='plan'?Math.PI/2:pitch,cy=Math.cos(yy),sy=Math.sin(yy),cp=Math.cos(pp),sp=Math.sin(pp);
@@ -255,10 +284,10 @@
     new ResizeObserver(render).observe(canvas);
     return {open(){
       station=getStation();status.textContent=station.toUpperCase()+' · Local preview';channel.replaceChildren();getChannels(station).forEach(c=>channel.add(new Option(c,c)));
-      const p=current();crs.value=p?.metadata.crs||'';datum.value=p?.metadata.verticalDatum||'';units.checked=!!p;file.value='';restore.value='';
+      const p=current();crs.value=p?.metadata.crs||'';datum.value=p?.metadata.verticalDatum||'';units.checked=!!p;file.value='';groundLabel.hidden=true;groundConfirmed.checked=false;restore.value='';
       if(p){col.max=p.grid.nx-1;row.max=p.grid.ny-1;col.value=Math.floor(p.grid.nx/2);row.value=Math.floor(p.grid.ny/2);}
       refreshCell();renderSensorList();message.textContent='';dialog.showModal();fit();render();refreshVersions();
-    },inspect(){const p=current();return p?{station:station,mode,original: p.original.z.slice(),grid:p.grid.z.slice(),sensors:[...p.sensors],edits:[...p.edits],mesh:bounds(p)}:null;}};
+    },inspect(){const p=current();return p?{station:station,mode,sourceKind:p.source.kind,sourceHash:p.source.hash,metadata:structuredClone(p.metadata),x0:p.original.x0,y0:p.original.y0,cell:p.original.cell,original: p.original.z.slice(),grid:p.grid.z.slice(),sensors:[...p.sensors],edits:[...p.edits],mesh:bounds(p)}:null;}};
   }
   root.PSWGroundWorkspace={mount};
 })(window);

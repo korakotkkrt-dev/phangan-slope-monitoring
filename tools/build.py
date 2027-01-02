@@ -1,5 +1,5 @@
 """Build dist/index.html and inject experimental V2 UI."""
-import os, sys
+import os, sys, hashlib
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
@@ -97,6 +97,13 @@ css += "\n" + (Path(ROOT) / "ui" / "maintenance.css").read_text(encoding="utf-8"
 css += "\n" + (Path(ROOT) / "ui" / "ground-workspace.css").read_text(encoding="utf-8")
 js += "\n" + (Path(ROOT) / "ui" / "maintenance.js").read_text(encoding="utf-8")
 js += "\n" + (Path(ROOT) / "ui" / "terrain.js").read_text(encoding="utf-8")
+# Official pinned GeoTIFF.js package; embedded, no runtime CDN or network source.
+geo_bundle=(Path(ROOT)/"node_modules"/"geotiff"/"dist-browser"/"geotiff.js").read_bytes()
+assert hashlib.sha256(geo_bundle).hexdigest()=="cb5c9731bfee1f8bff1728e54e4436ada81ea3258b178a3d6603c61b58d99e6c", "GeoTIFF bundle hash mismatch"
+notices=(Path(ROOT)/"THIRD_PARTY_GEOTIFF_NOTICES.txt").read_text(encoding="utf-8")
+js += "\n/*\n"+notices.replace("*/","* /").replace("</script","< /script")+"\n*/\n"+geo_bundle.decode("utf-8")+"\n"
+js += "\n"+(Path(ROOT)/"ui"/"geotiff-dtm.js").read_text(encoding="utf-8")
+
 js += "\n" + (Path(ROOT) / "ui" / "ground-workspace.js").read_text(encoding="utf-8")
 js += "\n" + (Path(ROOT) / "ui" / "workspace.js").read_text(encoding="utf-8")
 
