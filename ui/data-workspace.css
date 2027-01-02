@@ -1,0 +1,12 @@
+.gd-tools{padding:12px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.gd-heading{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}.gd-heading strong{font-size:15px;color:var(--ink)}.gd-heading small,.gd-hint{font-size:11px;color:var(--ink-3)}
+.gd-controls{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:6px 0;min-width:0}
+.gd-field{display:grid;gap:3px;font:12px system-ui,sans-serif;color:var(--ink-2);min-width:0}.gd-field input,.gd-field select,.gd-action,#gd-search{background:var(--panel);border:1px solid var(--line);border-radius:4px;min-height:34px;padding:6px 8px;color:var(--ink);font:12px system-ui,sans-serif;max-width:100%}
+.gd-action{cursor:pointer;font-weight:600}.gd-action:hover{border-color:var(--accent)}.gd-field input[type=number]{width:100px}
+.gd-filter-panel{padding:7px 9px;margin-top:8px;border:1px solid var(--line);border-radius:4px}.gd-filter-panel summary{cursor:pointer;font-weight:600;font-size:13px}.gd-error{color:#ad3e22;font-size:12px}
+.gd-chips{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0}.gd-chips button{background:#e2eee9;color:#20574a;min-height:28px;font-size:11px}
+.gd-status{display:block;font-size:12px;font-weight:600;padding:4px 0;color:var(--ink-2)}.gd-hint{margin:3px 0}
+.gd-scroll{height:clamp(270px,44vh,570px);min-height:240px}.gd-hrow,.gd-row{height:29px;line-height:29px}.gd-c{box-sizing:border-box;width:148px}.gd-t{width:150px}.gd-hrow .gd-c{white-space:nowrap;text-align:left}.gd-row .gd-c.flt{color:#965217;background:#faeed9;text-decoration:line-through}.gd-row .gd-c.nan{color:var(--ink-3)}
+.gd-cols{width:min(334px,calc(100vw - 16px));box-sizing:border-box;max-height:65vh;padding:10px}.gd-cols #gd-search{width:100%;box-sizing:border-box}.gd-pick-list label{display:flex;align-items:center;min-height:32px;gap:7px;overflow-wrap:anywhere}.gd-pick-list input{width:17px;height:17px;accent-color:#1f5e4e}
+body.ws-ready.ws-data #rb:not(.ws-advanced){display:none!important}
+@media(max-width:700px){.gd-tools{padding:9px}.gd-controls{gap:6px}.gd-field{flex:1 1 120px}.gd-field input,.gd-field select,.gd-action,#gd-search{font-size:16px;min-height:44px;min-width:0;box-sizing:border-box}.gd-field input[type=number]{width:100%}.gd-action{font-size:13px}.gd-cols .gd-action{font-size:12px}.gd-scroll{height:360px}.gd-status,.gd-hint{line-height:1.4}.gd-t{position:sticky}}

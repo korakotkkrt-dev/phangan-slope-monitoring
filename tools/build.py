@@ -34,6 +34,9 @@ replace_once("const visibleReadingsCats = new Set(READINGS_CATEGORY_ORDER);",
 # Data quality is distinct from the existing risk calculation. This is a
 # diagnostic of the latest sample, not an engineering threshold or a correction.
 replace_once("const WORDS = { ok: 'ปกติ · Normal', warn: 'เฝ้าระวัง · Watch', crit: 'วิกฤต · Critical', stale: 'ข้อมูลล่าช้า · Delayed' };", """const WORDS = { ok: 'ไม่พบค่าข้ามเกณฑ์เดิม', warn: 'เฝ้าระวัง · Watch', crit: 'วิกฤต · Critical', stale: 'ข้อมูลล่าช้า · Delayed' };
+""")
+# Quality holds the risk interpretation, never changes threshold arithmetic.
+replace_once("const RISK_LABEL = { ok: 'normal', warn: 'watch', crit: 'critical' };", """const RISK_LABEL = { ok: 'ไม่พบค่าข้ามเกณฑ์เดิม', warn: 'watch', crit: 'critical' };
 window.PSWDataQuality = function(id){
   const st=STATIONS.find(s=>s.id===id); if(!st||!st.n)return {flag:true,label:'ไม่มีข้อมูลให้ตรวจสอบ'};
   const t=st.xs[st.n-1], age=(Date.now()/1000-t)/3600;
@@ -47,6 +50,21 @@ window.PSWDataQuality = function(id){
   if(repeated)return {flag:true,label:'ค่าหลายช่องซ้ำ/เป็นศูนย์ · ควรตรวจสอบเซ็นเซอร์'};
   return {flag:false,label:'ยังต้องตรวจสอบคุณภาพข้อมูล · ไม่ใช่การรับรองความปลอดภัย'};
 };""")
+replace_once("  if (!healthHtml) healthHtml = '<div class=\"dg-ok\">all channels reporting, no fault flags or gaps in the last 24 h</div>';", """  const qualityReport=window.PSWDataQuality(st.id);
+  if (qualityReport.flag) healthHtml += '<div class="dg-warn">'+esc(qualityReport.label)+'</div>';
+  if (!healthHtml) healthHtml = '<div class="dg-ok">มีข้อมูลและไม่พบธง Fault/ช่วงขาดใน 24 ชม.ล่าสุดของชุดข้อมูล · ไม่ยืนยันความถูกต้อง</div>';""")
+replace_once(": 'All sensors reporting.');", ": (qualityReport.flag ? qualityReport.label : 'มีข้อมูล · ยังต้องตรวจสอบความถูกต้อง'));")
+replace_once("(criteriaEnabled ? '<span class=\"pill ' + stationRisk + '\">● ' + RISK_LABEL[stationRisk] + '</span>'", "(criteriaEnabled ? '<span class=\"pill ' + (stationRisk==='ok'&&window.PSWDataQuality(st.id).flag?'none':stationRisk) + '\">● ' + (stationRisk==='ok'&&window.PSWDataQuality(st.id).flag?'ตรวจสอบข้อมูลก่อนประเมิน':RISK_LABEL[stationRisk]) + '</span>'")
+replace_once("const lv = d.delayed && d.level === 'ok' ? 'stale' : d.level;", "const lv = d.level === 'ok' && (d.delayed || window.PSWDataQuality(meta.id).flag) ? 'stale' : d.level;")
+replace_once("WORDS[lv] + '</span></div>'", "(lv==='stale'?'ตรวจสอบข้อมูล':WORDS[lv]) + '</span></div>'")
+# Replace the existing data grid, preserving native navigation and export bridge.
+begin="  function buildData(dat){"
+end="  const helpEl = el('div'); helpEl.id = 'rb-help';"
+assert html.count(begin)==1 and html.count(end)==1
+i,j=html.index(begin),html.index(end)
+assert i<j and "G = { rebuild: rebuild, copy: copy, csv: csv, colsPop: pop };" in html[i:j]
+html=html[:i]+(Path(ROOT)/"ui"/"data-workspace.js").read_text(encoding="utf-8")+"\n"+html[j:]
+css += "\n"+(Path(ROOT)/"ui"/"data-workspace.css").read_text(encoding="utf-8")
 replace_once("    '<div class=\"hm-tiles\">' +", """    '<div class="hm-dq" role="status">' + window.PSWDataQuality(meta.id).label + '</div>' +
     '<div class="hm-tiles">' +""")
 

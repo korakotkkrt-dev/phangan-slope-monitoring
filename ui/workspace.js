@@ -62,7 +62,7 @@
       document.body.classList.add('ws-ready');document.body.classList.toggle('ws-data',view==='data');
       for(const [id,b] of Object.entries(nbuttons)){const yes=id===(view==='readings'?'overview':view);if(yes)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
       rangeHint.hidden=!(view==='overview'||(view==='analysis'&&native.analysisCategory()==='rainfall'));controls.hidden=view==='map';stationField.hidden=view==='map';timeField.hidden=!['readings','analysis'].includes(view)||(view==='analysis'&&native.analysisCategory()==='rainfall');
-      sub.hidden=!['overview','readings'].includes(view);filters.hidden=view!=='readings';actions.hidden=view==='map';reset.hidden=view==='overview'||(view==='analysis'&&native.analysisCategory()==='rainfall');trend.hidden=view!=='analysis';
+      sub.hidden=!['overview','readings'].includes(view);filters.hidden=view!=='readings';actions.hidden=view==='map';reset.hidden=view==='data'||view==='overview'||(view==='analysis'&&native.analysisCategory()==='rainfall');trend.hidden=view!=='analysis';
       for(const [id,b] of Object.entries(subButtons))b.setAttribute('aria-pressed',String(id===view));
       if(view==='analysis'){
         // Native categories stay visible within the shell, not a second ribbon.

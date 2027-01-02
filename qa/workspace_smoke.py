@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright
-import os,json,base64,hashlib
+import os,json,base64,hashlib,csv,io,math
 from pathlib import Path
 URL='http://127.0.0.1:8765/'
 TIFF_FIXTURES=json.loads((Path(__file__).parent/'geotiff_fixtures.json').read_text())
@@ -247,6 +247,83 @@ with sync_playwright() as p:
         page.locator('#psw-workspace select').nth(0).select_option('st2')
         assert page.evaluate("activeStation==='st2'")
         assert page.locator('#page-data .gd-hrow').count()==1
+        # Exact date ranges and channel filters operate on real stored station arrays.
+        page.locator('#psw-workspace select').nth(0).select_option('st1')
+        raw=page.evaluate("""()=>{const s=STATIONS.find(s=>s.id==='st1'),n=s.n;
+          const end=Math.floor((s.xs[n-1]-86400)/3600)*3600;
+          const start=end-86400;const dt=t=>new Date((t+25200)*1000).toISOString().slice(0,16);
+          const data=[];for(let i=0;i<n;i++)if(s.xs[i]>=start&&s.xs[i]<end+60)data.push([s.xs[i],Number.isFinite(s.CH.tilt_1_x[i])?s.CH.tilt_1_x[i]:null,s.FAULT?.tilt_1_x?.[i]||0]);
+          return {start:dt(start),end:dt(end),data};}""")
+        assert raw['data']
+        buckets={}
+        for t,v,f in raw['data']:
+            b=int(t//3600*3600);d=buckets.setdefault(b,[[],0]);d[1]|=f
+            if v is not None:d[0].append(v)
+        bmin,bmax=min(buckets),max(buckets)
+        vals={k:(sum(buckets[k][0])/len(buckets[k][0]) if k in buckets and buckets[k][0] else None,buckets.get(k,[[],0])[1]) for k in range(bmin,bmax+1,3600)}
+        # Deliberately use a bound that selects the observed nonmissing range.
+        low=min(v for v,f in vals.values() if v is not None)-0.01
+        page.locator('#gd-period').select_option('custom')
+        page.locator('#gd-from').fill(raw['start']);page.locator('#gd-to').fill(raw['end'])
+        page.locator('#gd-resolution').select_option('3600')
+        page.get_by_role('button',name='ใช้ช่วงเวลา',exact=True).click()
+        page.get_by_role('button',name='เลือกคอลัมน์',exact=False).click()
+        page.locator('#gd-search').fill('tilt_1_x')
+        assert page.locator('#gd-col-tilt_1_x').count()==1
+        page.locator('#gd-col-tilt_1_x').check()
+        page.locator('.gd-cols').get_by_role('button',name='ปิด',exact=True).click()
+        page.locator('.gd-filter-panel summary').click()
+        page.locator('#gd-channel').select_option('tilt_1_x')
+        page.locator('#gd-min').fill(str(low))
+        page.locator('#gd-quality').select_option('present')
+        page.get_by_role('button',name='ใช้ตัวกรอง',exact=True).click()
+        page.locator('#gd-sort').select_option('tilt_1_x')
+        page.locator('#gd-dir').select_option('1')
+        expected=[(k,v,f) for k,(v,f) in vals.items() if v is not None and not f and v>=low]
+        expected.sort(key=lambda x:(x[1],-x[0]))
+        assert expected
+        with page.expect_download() as d:
+            page.get_by_role('button',name='CSV ตามตัวกรอง',exact=True).click()
+        with open(d.value.path(),encoding='utf-8-sig') as f:
+            actual=list(csv.DictReader(f))
+        from datetime import datetime,timezone,timedelta
+        stamp=lambda t:datetime.fromtimestamp(t,timezone(timedelta(hours=7))).strftime('%Y-%m-%d %H:%M')
+        assert len(actual)==len(expected),(len(actual),len(expected))
+        for row,(t,v,f) in zip(actual,expected):
+            assert row['time_ict']==stamp(t) and abs(float(row['tilt_1_x'])-v)<0.000006 and row['tilt_1_x__fault']=='0',(row,t,v)
+        print(name,'filtered CSV rows and independent averages',len(actual),flush=True)
+        page.screenshot(path=f'qa/{name}_data_filtered.png')
+        # Invalid bounds do not alter the applied filter; empty dates return no rows.
+        page.locator('#gd-max').fill(str(low-1))
+        page.get_by_role('button',name='ใช้ตัวกรอง',exact=True).click()
+        assert 'ไม่ถูกต้อง' in page.locator('.gd-error').inner_text()
+        page.locator('#psw-workspace select').nth(0).select_option('st2')
+        assert page.locator('#gd-period').input_value()=='7' and page.locator('.gd-chips button').count()==0
+        page.locator('#psw-workspace select').nth(0).select_option('st1')
+        assert page.locator('#gd-sort').input_value()=='tilt_1_x' and page.locator('.gd-chips button').count()==1
+        page.get_by_role('button',name='สถานี',exact=True).click()
+        page.get_by_role('button',name='ข้อมูล / รายงาน',exact=True).click()
+        assert page.locator('#gd-sort').input_value()=='tilt_1_x'
+        page.reload(wait_until='domcontentloaded')
+        page.locator('#psw-workspace').wait_for(timeout=90000)
+        page.get_by_role('button',name='ข้อมูล / รายงาน',exact=True).click()
+        assert page.locator('#gd-from').input_value()==raw['start'] and page.locator('.gd-chips button').count()==1
+        # All-memory minute view is rejected rather than silently truncated.
+        page.locator('#gd-period').select_option('0');page.locator('#gd-resolution').select_option('60')
+        page.get_by_role('button',name='ใช้ช่วงเวลา',exact=True).click()
+        assert 'เกินกำหนด' in page.locator('.gd-status').inner_text()
+        page.locator('#gd-period').select_option('custom');page.locator('#gd-from').fill('2030-01-01T00:00');page.locator('#gd-to').fill('2030-01-01T01:00')
+        page.get_by_role('button',name='ใช้ช่วงเวลา',exact=True).click()
+        assert 'ไม่มีข้อมูลในช่วง' in page.locator('.gd-status').inner_text()
+        page.locator('#gd-from').fill('2030-01-02T00:00')
+        page.get_by_role('button',name='ใช้ช่วงเวลา',exact=True).click()
+        assert 'ช่วงเวลาไม่ถูกต้อง' in page.locator('.gd-status').inner_text()
+        # Raw source not mutated by selection, filtering or navigation.
+        raw_after=page.evaluate("""()=>{const s=STATIONS.find(s=>s.id==='st1'),n=s.n;const end=Math.floor((s.xs[n-1]-86400)/3600)*3600,start=end-86400,data=[];for(let i=0;i<n;i++)if(s.xs[i]>=start&&s.xs[i]<end+60)data.push([s.xs[i],Number.isFinite(s.CH.tilt_1_x[i])?s.CH.tilt_1_x[i]:null,s.FAULT?.tilt_1_x?.[i]||0]);return data;}""")
+        assert raw_after==raw['data']
+        page.locator('#gd-period').select_option('7');page.locator('#gd-resolution').select_option('3600')
+        page.get_by_role('button',name='ใช้ช่วงเวลา',exact=True).click()
+        page.get_by_role('button',name='ล้างตัวกรองทั้งหมด',exact=True).click()
         page.screenshot(path=f'qa/{name}_data.png')
         page.get_by_role('button',name='ภาพรวมพื้นที่',exact=True).click()
         page.locator('#home').wait_for()
