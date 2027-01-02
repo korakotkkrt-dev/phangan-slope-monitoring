@@ -31,7 +31,7 @@
     const file=field(gImport,'file','ไฟล์ ESRI ASCII (.asc)','file');file.accept='.asc,.txt,.grd';
     const crs=field(gImport,'crs','ระบบพิกัดฉาก (EPSG / Local grid)');crs.placeholder='เช่น EPSG:32647';
     const datum=field(gImport,'datum','อ้างอิงระดับ (Vertical datum)');datum.placeholder='เช่น รทก. หรือหมุด BM';
-    const unitLabel=el('label','ยืนยันพิกัดราบและระดับเป็นเมตร');const units=el('input');units.type='checkbox';units.id='gw-units';unitLabel.prepend(units);gImport.append(unitLabel);
+    const unitLabel=el('label','ยืนยันพิกัดราบและระดับเป็นเมตร','gw-units-label');const units=el('input');units.type='checkbox';units.id='gw-units';unitLabel.prepend(units);gImport.append(unitLabel);
     const load=button('เปิด DTM',async()=>{try{
       const selected=file.files[0];if(!selected)throw Error('เลือกไฟล์ DTM ก่อน');
       const c=crs.value.trim(),d=datum.value.trim();
@@ -103,7 +103,7 @@
     async function refreshVersions(){
       const key=station;
       try{const results=await tx('readonly',(_store,meta)=>meta.index('station').getAll(key));if(station!==key)return;
-        versions.replaceChildren(new Option('เลือกฉบับที่บันทึก',''));for(const v of results.sort((a,b)=>b.savedAt.localeCompare(a.savedAt)))versions.add(new Option(new Date(v.savedAt).toLocaleString('th-TH')+' · '+v.title+' · '+v.editsCount+' edits',v.id));
+        versions.replaceChildren(new Option('เลือกฉบับที่บันทึก',''));for(const v of results.sort((a,b)=>b.savedAt.localeCompare(a.savedAt)))versions.add(new Option(new Date(v.savedAt).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})+' ICT · '+v.editsCount+' edits · '+v.title,v.id));
         versionNote.textContent=results.length+' ฉบับในเครื่องนี้';
       }catch(e){if(station===key)versionNote.textContent='ไม่สามารถอ่านที่เก็บในเครื่อง: '+e.message;}
     }
