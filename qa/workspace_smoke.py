@@ -13,6 +13,8 @@ with sync_playwright() as p:
         page.goto(URL,wait_until='domcontentloaded',timeout=90000)
         page.locator('#psw-workspace').wait_for(timeout=90000)
         assert page.locator('#psw-workspace').evaluate('(e)=>e.scrollWidth <= e.clientWidth + 2')
+        assert page.locator('.hm-dq').count()==2
+        print('quality',page.locator('.hm-dq').all_text_contents(),flush=True)
         page.screenshot(path=f'qa/{name}_map.png')
         page.get_by_role('button',name='สถานี',exact=True).click()
         page.locator('#page-overview').wait_for()

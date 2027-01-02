@@ -39,7 +39,7 @@
     const primary=[['map','ภาพรวมพื้นที่'],['overview','สถานี'],['analysis','วิเคราะห์'],['data','ข้อมูล / รายงาน']];
     for(const [id,label] of primary){const b=btn(label,()=>open(id),'');nbuttons[id]=b;nav.append(b);}
     for(const [id,label] of [['overview','สถานะล่าสุด'],['readings','กราฟตรวจวัด']]){const b=btn(label,()=>open(id));subButtons[id]=b;sub.append(b);}
-    function setHash(id){if(location.hash!=='#'+id){history.replaceState(null,'','#'+id);}}
+    function setHash(id){if(location.hash!=='#'+id){window.history.replaceState(null,'','#'+id);}}
     function open(id){
       view=id;rb.classList.remove('ws-advanced');advanced.setAttribute('aria-expanded','false');
       if(id==='map'){location.hash='map';document.body.classList.add('home-on');}
@@ -53,7 +53,7 @@
     function refresh(){
       document.body.classList.add('ws-ready');document.body.classList.toggle('ws-data',view==='data');
       for(const [id,b] of Object.entries(nbuttons)){const yes=id===(view==='readings'?'overview':view);if(yes)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
-      stationField.hidden=view==='map';timeField.hidden=!['readings','analysis'].includes(view);
+      controls.hidden=view==='map';stationField.hidden=view==='map';timeField.hidden=!['readings','analysis'].includes(view);
       sub.hidden=!['overview','readings'].includes(view);filters.hidden=view!=='readings';actions.hidden=view==='map';reset.hidden=view==='overview';trend.hidden=view!=='analysis';
       for(const [id,b] of Object.entries(subButtons))b.setAttribute('aria-pressed',String(id===view));
       if(view==='analysis'){
@@ -61,7 +61,8 @@
         const ct=native.analysisControls();if(ct){sub.hidden=false;sub.replaceChildren(ct);}
       }else if(!sub.contains(subButtons.overview)){sub.replaceChildren(subButtons.overview,subButtons.readings);}
       const meta=native.info(select.value);latest.textContent=view==='map'?'เลือกสถานีเพื่อตรวจวัดรายจุด':'ข้อมูลล่าสุด: '+fmt(meta.time)+' ICT';
-      quality.textContent=view==='map'?'':meta.ageH>24?'ข้อมูลล่าช้า: ยังประเมินสถานะปัจจุบันไม่ได้':'ตรวจเวลาและความถูกต้องของเซ็นเซอร์ก่อนใช้';quality.dataset.warn=String(view!=='map'&&meta.ageH>24);
+      const dq=window.PSWDataQuality?.(select.value);
+      quality.textContent=view==='map'?'':dq?.label||'ตรวจเวลาและความถูกต้องของเซ็นเซอร์ก่อนใช้';quality.dataset.warn=String(view!=='map'&&!!dq?.flag);
       if(view==='readings')categories.forEach(([id])=>checks[id].checked=native.hasCategory(id));
     }
     select.onchange=()=>open(view==='map'?'overview':view);

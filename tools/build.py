@@ -31,6 +31,28 @@ replace_once("""if (activePage === 'overview'){
 replace_once("const visibleReadingsCats = new Set(READINGS_CATEGORY_ORDER);",
              "const visibleReadingsCats = new Set(['rainfall', 'tilt']);")
 
+# Data quality is distinct from the existing risk calculation. This is a
+# diagnostic of the latest sample, not an engineering threshold or a correction.
+replace_once("const WORDS = { ok: 'ปกติ · Normal', warn: 'เฝ้าระวัง · Watch', crit: 'วิกฤต · Critical', stale: 'ข้อมูลล่าช้า · Delayed' };", """const WORDS = { ok: 'ไม่พบค่าข้ามเกณฑ์เดิม', warn: 'เฝ้าระวัง · Watch', crit: 'วิกฤต · Critical', stale: 'ข้อมูลล่าช้า · Delayed' };
+window.PSWDataQuality = function(id){
+  const st=STATIONS.find(s=>s.id===id); if(!st||!st.n)return {flag:true,label:'ไม่มีข้อมูลให้ตรวจสอบ'};
+  const t=st.xs[st.n-1], age=(Date.now()/1000-t)/3600;
+  if(!Number.isFinite(t))return {flag:true,label:'ไม่มีเวลาข้อมูลล่าสุด'};
+  const group=(rx)=>Object.keys(st.CH).filter(k=>rx.test(k)).map(k=>st.CH[k][st.n-1]);
+  const tilt=group(/^tilt_\\d+(?:_[xy])?$/), temp=group(/^soil_temp_\\d+$/), soil=group(/^soil_moisture_\\d+$/);
+  const zeros=a=>a.length>=2&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<0.00001);
+  const same=a=>a.length>=2&&a.every(v=>Number.isFinite(v)&&Math.abs(v-a[0])<0.001);
+  const repeated=zeros(tilt)&&zeros(temp)&&same(soil);
+  if(age>24)return {flag:true,label:'ข้อมูลล่าช้า '+(age/24).toFixed(1)+' วัน · ไม่ทราบสถานะปัจจุบัน'};
+  if(repeated)return {flag:true,label:'ค่าหลายช่องซ้ำ/เป็นศูนย์ · ควรตรวจสอบเซ็นเซอร์'};
+  return {flag:false,label:'ยังต้องตรวจสอบคุณภาพข้อมูล · ไม่ใช่การรับรองความปลอดภัย'};
+};""")
+replace_once("    '<div class=\"hm-tiles\">' +", """    '<div class="hm-dq" role="status">' + window.PSWDataQuality(meta.id).label + '</div>' +
+    '<div class="hm-tiles">' +""")
+
+replace_once("rain24: dgRainWindow(st, T - 86400, T), rain1: dgRainWindow(st, T - 3600, T),", "rain24: dgRainWindow(st, T - 86400, T), rain72: dgRainWindow(st, T - 259200, T),")
+replace_once("ฝน 1 ชม. · Rain 1 h", "ฝน 72 ชม. · Rain 72 h")
+replace_once("fmt(d.rain1)", "fmt(d.rain72)")
 # One responsive workflow shell over the legacy chart and table engine.
 # Native adapter is injected only at a checked anchor; no risk formula or raw data edits.
 replace_once("  function dataShow(){", """  window.PSWWorkspaceNative = {
