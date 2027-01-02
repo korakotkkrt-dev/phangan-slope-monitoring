@@ -37,7 +37,10 @@
     const maintenanceBtn=btn('บันทึกซ่อมบำรุง',()=>maintenance.open());
     const assistantBtn=btn('ผู้ช่วย',()=>document.getElementById('chat-toggle')?.click());assistantBtn.classList.add('ws-assist');
     head.append(assistantBtn);
-    actions.append(reset,trend,maintenanceBtn,advanced);controls.append(stationField,timeField,sub,filters,actions);
+    const ground=window.PSWGroundWorkspace.mount(()=>select.value,id=>native.channels(id));
+    const groundBtn=btn('โมเดล 3D / DTM',()=>ground.open());
+    window.PSWGroundPreview=ground;
+    actions.append(reset,trend,maintenanceBtn,groundBtn,advanced);controls.append(stationField,timeField,sub,filters,actions);
     const latest=el('output'),quality=el('output');ctx.append(latest,quality,el('span',null,'สถานะเดิมของเซ็นเซอร์ไม่ใช่คำรับรองเสถียรภาพของลาด'));
     let view='map';
     const nbuttons={};

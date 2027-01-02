@@ -5,6 +5,8 @@ const asc='ncols 3\nnrows 3\nxllcorner 100\nyllcorner 200\ncellsize 2\nNODATA_va
 const g=T.parseAsc(asc,{crs:'EPSG:32647',verticalDatum:'QA datum',horizontalUnit:'m',verticalUnit:'m'});
 a.equal(g.x0,101);a.equal(g.y0,201);a.equal(T.sample(g,101,201),-1);a.equal(T.sample(g,105,205),11);a.equal(T.sample(g,102,202),2);
 a.equal(T.mesh(g).triangles.length/3,8);
+const pyramid=T.parseAsc('ncols 2\nnrows 2\nxllcenter 0\nyllcenter 0\ncellsize 1\n0 4\n0 0');
+a.equal(T.sample(pyramid,.5,.5),2); // Same SW–NE triangulation, not bilinear 1
 const center=T.parseAsc(asc.replace('xllcorner 100','xllcenter 101').replace('yllcorner 200','yllcenter 201'));
 a.deepEqual([...center.z],[...g.z]);a.equal(center.x0,g.x0);
 const hole=T.parseAsc(asc.replace('3 5 7','3 -9999 7'));

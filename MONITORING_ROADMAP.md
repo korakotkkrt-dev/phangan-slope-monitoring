@@ -44,3 +44,6 @@ Local-only maintenance records with Bangkok event time, channel, installation ID
 
 ## CP4 groundwork
 Local-only ESRI ASC reader/terrain core: center/corner convention, north-first ASC rows, no-data coverage, immutable derived elevations, explicit projected CRS/metre units and vertical datum, measured sensor elevation or depth, and installation identity. Synthetic unit fixtures only, not a field model or a rendered editor. UI and import/export are still to be built, no public survey uploads.
+
+## CP5 workspace
+Local-only per-station ASC import with explicit projected CRS/metres and vertical datum, orthographic surface orbit/pan/zoom, Plan click selection and row Section, reversible audited cell edits, sensor X/Y + measured Z or depth, distinct installation IDs, project JSON export/reopen. Measured source is preserved, sensor elevation is not silently moved when DTM edited. Synthetic QA file only, no authentic Phangan survey loaded. Browser QA pending.

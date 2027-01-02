@@ -94,7 +94,10 @@ replace_once("  wrap.appendChild(apRow);", """  const advEnvelope=document.creat
   advEnvelope.append(advTitle,scaleRow,apRow);wrap.appendChild(advEnvelope);""")
 css += "\n" + (Path(ROOT) / "ui" / "workspace.css").read_text(encoding="utf-8")
 css += "\n" + (Path(ROOT) / "ui" / "maintenance.css").read_text(encoding="utf-8")
+css += "\n" + (Path(ROOT) / "ui" / "ground-workspace.css").read_text(encoding="utf-8")
 js += "\n" + (Path(ROOT) / "ui" / "maintenance.js").read_text(encoding="utf-8")
+js += "\n" + (Path(ROOT) / "ui" / "terrain.js").read_text(encoding="utf-8")
+js += "\n" + (Path(ROOT) / "ui" / "ground-workspace.js").read_text(encoding="utf-8")
 js += "\n" + (Path(ROOT) / "ui" / "workspace.js").read_text(encoding="utf-8")
 
 assert "</body>" in html

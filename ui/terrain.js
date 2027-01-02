@@ -29,8 +29,14 @@
     const a=(x-g.x0)/g.cell,b=(y-g.y0)/g.cell;
     if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b<0||a>g.nx-1||b>g.ny-1)return NaN;
     const i=Math.min(Math.floor(a),g.nx-1),j=Math.min(Math.floor(b),g.ny-1),i1=Math.min(i+1,g.nx-1),j1=Math.min(j+1,g.ny-1),u=a-i,v=b-j;
-    const terms=[[i,j,(1-u)*(1-v)],[i1,j,u*(1-v)],[i,j1,(1-u)*v],[i1,j1,u*v]];
-    let z=0;for(const [xi,yj,w] of terms){if(w===0)continue;const zz=g.z[yj*g.nx+xi];if(!Number.isFinite(zz))return NaN;z+=w*zz;}return z;
+    const a0=g.z[j*g.nx+i],b0=g.z[j*g.nx+i1],c0=g.z[j1*g.nx+i1],d0=g.z[j1*g.nx+i];
+    // Exact grid nodes/edges are sampled directly; interior uses the same
+    // SW–NE diagonal as the full-resolution preview mesh. NoData holes are not bridged.
+    if(u===0&&v===0)return a0;
+    if(u===0)return Number.isFinite(a0)&&Number.isFinite(d0)?a0*(1-v)+d0*v:NaN;
+    if(v===0)return Number.isFinite(a0)&&Number.isFinite(b0)?a0*(1-u)+b0*u:NaN;
+    if(![a0,b0,c0,d0].every(Number.isFinite))return NaN;
+    return v<=u?a0*(1-u)+b0*(u-v)+c0*v:a0*(1-v)+c0*u+d0*(v-u);
   }
   function mesh(g,stride=1){
     stride=int(stride,'preview stride');const ix=[],iy=[];
