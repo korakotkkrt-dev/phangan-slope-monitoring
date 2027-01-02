@@ -1,0 +1,16 @@
+#maintenance-log{max-width:min(780px,96vw);width:740px;max-height:92vh;overflow:auto;border:1px solid #a7b6b9;border-radius:6px;background:#fff;color:#263a40;padding:16px;box-sizing:border-box;font:14px system-ui,sans-serif}
+#maintenance-log::backdrop{background:#1f3039aa}
+#maintenance-log header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 10px!important}
+#maintenance-log h2{font-size:19px;margin:0}#maintenance-log h3{font-size:15px}
+#maintenance-log form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+#maintenance-log label{display:grid;gap:4px;min-width:0;font-size:13px;color:#3a535b}
+#maintenance-log input,#maintenance-log select,#maintenance-log textarea{box-sizing:border-box;min-width:0;width:100%;padding:8px;border:1px solid #a9b8bc;border-radius:4px;color:#263a40;background:#fff;font:14px system-ui,sans-serif}
+#maintenance-log textarea{min-height:56px}
+#maintenance-log .ml-actions,#maintenance-log output{grid-column:1/-1}
+#maintenance-log .ml-actions{display:flex;gap:8px;flex-wrap:wrap}
+#maintenance-log button{min-height:38px;border:1px solid #81989e;border-radius:4px;background:#fff;padding:7px 14px;color:#263a40;font:14px system-ui,sans-serif;cursor:pointer}
+#maintenance-log button[type=submit]{background:#1f5e4e;color:white;border-color:#1f5e4e}
+#maintenance-log .ml-note{font-size:12px;color:#596c71}
+#maintenance-log output{font-weight:600;color:#1f5e4e}
+#maintenance-log details{border-top:1px solid #d5dfe0;padding:9px 0}#maintenance-log details p{margin:4px 0;overflow-wrap:anywhere}#maintenance-log details small{color:#61767b;overflow-wrap:anywhere}
+@media(max-width:700px){#maintenance-log{padding:12px;max-height:94vh}#maintenance-log form{grid-template-columns:minmax(0,1fr)}#maintenance-log input,#maintenance-log select,#maintenance-log textarea{font-size:16px;min-height:44px}#maintenance-log button{min-height:44px}}

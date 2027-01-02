@@ -32,7 +32,12 @@
     const actions=el('div','ws-actions');const advanced=btn('เครื่องมือขั้นสูง',()=>{ const on=rb.classList.toggle('ws-advanced');advanced.setAttribute('aria-expanded',String(on)); });advanced.setAttribute('aria-expanded','false');
     const reset=btn('คืนค่า Filter',()=>{range.value='168';native.resetView();if(view==='readings'){categories.forEach(([id])=>{checks[id].checked=id==='tilt'||id==='rainfall';native.category(id,checks[id].checked);});}if(view!=='data')native.range(168);refresh();});
     const trend=btn('Auto trend',()=>{if(window.PSWTrendsUI)window.PSWTrendsUI.open();});
-    actions.append(reset,trend,advanced);controls.append(stationField,timeField,sub,filters,actions);
+    const maintenance=window.PSWMaintenance.mount(()=>select.value,id=>native.channels(id));
+    document.addEventListener('maintenance-saved',()=>native.redraw());
+    const maintenanceBtn=btn('บันทึกซ่อมบำรุง',()=>maintenance.open());
+    const assistantBtn=btn('ผู้ช่วย',()=>document.getElementById('chat-toggle')?.click());assistantBtn.classList.add('ws-assist');
+    head.append(assistantBtn);
+    actions.append(reset,trend,maintenanceBtn,advanced);controls.append(stationField,timeField,sub,filters,actions);
     const latest=el('output'),quality=el('output');ctx.append(latest,quality,el('span',null,'สถานะเดิมของเซ็นเซอร์ไม่ใช่คำรับรองเสถียรภาพของลาด'));
     let view='map';
     const nbuttons={};
@@ -53,8 +58,8 @@
     function refresh(){
       document.body.classList.add('ws-ready');document.body.classList.toggle('ws-data',view==='data');
       for(const [id,b] of Object.entries(nbuttons)){const yes=id===(view==='readings'?'overview':view);if(yes)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
-      controls.hidden=view==='map';stationField.hidden=view==='map';timeField.hidden=!['readings','analysis'].includes(view);
-      sub.hidden=!['overview','readings'].includes(view);filters.hidden=view!=='readings';actions.hidden=view==='map';reset.hidden=view==='overview';trend.hidden=view!=='analysis';
+      controls.hidden=view==='map';stationField.hidden=view==='map';timeField.hidden=!['readings','analysis'].includes(view)||(view==='analysis'&&native.analysisCategory()==='rainfall');
+      sub.hidden=!['overview','readings'].includes(view);filters.hidden=view!=='readings';actions.hidden=view==='map';reset.hidden=view==='overview'||(view==='analysis'&&native.analysisCategory()==='rainfall');trend.hidden=view!=='analysis';
       for(const [id,b] of Object.entries(subButtons))b.setAttribute('aria-pressed',String(id===view));
       if(view==='analysis'){
         // Native categories stay visible within the shell, not a second ribbon.

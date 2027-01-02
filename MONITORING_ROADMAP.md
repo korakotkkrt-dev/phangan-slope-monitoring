@@ -14,7 +14,7 @@ unverified measurement must never imply a safe slope.
 ## Checkpoints
 1. Responsive task navigation, shared chart category/date controls and
    explicit advanced tools. Verify real desktop and mobile use. This branch
-   has no production deployment, and this phase has not yet passed browser QA.
+   has no production deployment. CP2 passed offline Chromium desktop 1440×960 and mobile 390×844 navigation/date/channel/table smoke tests; live sync still needs separate QA.
 2. Structured field/maintenance events: original reading preserved;
    instrument identity separate from installation identity; start/end timestamps;
    reinstall/zero change vs relocation; author and evidence; mark the chart,
@@ -38,3 +38,6 @@ mobile viewport; check station switching, graph/date filters, corrections,
 raw-data preservation, export and controls. Report any visual or data defects.
 Do not change main, live alarm thresholds, data files, shared settings or
 public Pages until preview has been reviewed.
+
+## CP3
+Local-only maintenance records with Bangkok event time, channel, installation ID, original/new position and optional baselines; append-only correction links, station-scoped export and time-series overlay. Unit tests pass; browser integration is pending. User-entered records are not pushed to GitHub or the shared settings. No changes to risk model, raw readings or automatic offset/segment handling. Next: mobile compact layout, scoped cross-device data storage design and actual survey-based 3D rather than fake terrain.

@@ -39,3 +39,23 @@ body.ws-ready .hm-grid:has(#hm-fb[style*="display: block"]){grid-template-column
 body.ws-ready .hm-grid:has(#hm-fb[style*="display: block"]) .hm-list{width:100%}
 body.ws-ready .hm-grid:has(#hm-fb[style*="display: block"]) .hm-mapwrap{order:2}
 body.ws-ready header h1{font-size:22px!important}
+
+/* Compact engineering workspace: deliberate assistant entry, no floating mascot. */
+body.ws-ready #chat-launcher{display:none!important}
+.ws-head .ws-assist{margin-left:auto;background:#f4f7f6;color:#243b42;border-color:#92aaa8;padding:4px 9px;min-height:30px}
+.ws-envelope-advanced{margin:6px 0 12px;padding:6px 10px;border:1px solid #c9d2d5;border-radius:4px;color:#53666c}
+.ws-envelope-advanced summary{cursor:pointer;font-size:12px;font-weight:600}
+@media(max-width:700px){
+ body.ws-ready header h1{font-size:18px!important;margin:0 0 5px}
+ body.ws-ready #meta-line{display:none}
+ body.ws-ready #live-chip{font-size:10px;line-height:1.3}
+ .ws-head{padding:7px 10px}
+ .ws-head .ws-sub{display:none}
+ .ws-title{font-size:13px}
+ .ws-head .ws-assist{min-height:34px}
+ .ws-context{padding:5px 10px;gap:3px}
+ .ws-context span:last-child{display:none}
+ .ws-controls{padding:8px;gap:6px}
+ .ws-filter label{min-height:32px}
+ .ws-actions .ws-action{min-height:44px}
+}

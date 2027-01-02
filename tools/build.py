@@ -63,6 +63,9 @@ replace_once("  function dataShow(){", """  window.PSWWorkspaceNative = {
     },
     category(id,on){ if(on) visibleReadingsCats.add(id); else visibleReadingsCats.delete(id); renderReadingsToggles(); applyCategory(); },
     hasCategory(id){ return visibleReadingsCats.has(id); },
+    analysisCategory(){ return activeCategory; },
+    channels(id){const st=STATIONS.find(s=>s.id===id);return st?Object.keys(st.CH).filter(k=>/^(tilt_|soil_moisture_|soil_temp_|rainfall|wind_|air_|alarm)/.test(k)):[];},
+    redraw(){charts.forEach(c=>c.u.redraw());},
     range(hours){
       const st=STATIONS.find(s=>s.id===activeStation);
       if(!st||!st.n)return;
@@ -82,7 +85,16 @@ replace_once("  function dataShow(){", """  window.PSWWorkspaceNative = {
     }
   };
   function dataShow(){""")
+# Maintenance markers on time-series only: a separate canvas overlay, never
+# applied to raw readings or the rainfall-envelope coordinate plane.
+replace_once("  drawHooks.push(drawNotesHook(spec));", """  drawHooks.push(drawNotesHook(spec));
+  drawHooks.push(u=>window.PSWMaintenance?.draw(u,spec.section,primaryNames));""")
+replace_once("  wrap.appendChild(apRow);", """  const advEnvelope=document.createElement('details');advEnvelope.className='ws-envelope-advanced';
+  const advTitle=document.createElement('summary');advTitle.textContent='แกนกราฟและแก้ไขเกณฑ์เดิม (ขั้นสูง)';
+  advEnvelope.append(advTitle,scaleRow,apRow);wrap.appendChild(advEnvelope);""")
 css += "\n" + (Path(ROOT) / "ui" / "workspace.css").read_text(encoding="utf-8")
+css += "\n" + (Path(ROOT) / "ui" / "maintenance.css").read_text(encoding="utf-8")
+js += "\n" + (Path(ROOT) / "ui" / "maintenance.js").read_text(encoding="utf-8")
 js += "\n" + (Path(ROOT) / "ui" / "workspace.js").read_text(encoding="utf-8")
 
 assert "</body>" in html

@@ -19,6 +19,8 @@ jobs:
           python-version: "3.12"
       - run: pip install numpy playwright
       - run: python -m playwright install --with-deps chromium
+      - name: Maintenance data model tests
+        run: node qa/maintenance_test.js
       - name: Build stored snapshot (no live writes)
         run: python tools/build.py
       - name: Test desktop and phone
