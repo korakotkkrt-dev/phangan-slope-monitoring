@@ -17,3 +17,7 @@
 .gw-fields input[type=checkbox]{width:auto}.gw-fields output{font-family:ui-monospace,monospace;font-size:11px;overflow-wrap:anywhere;color:#53676d}
 .gw-sensors div{padding:6px 0;border-top:1px solid #d3dcdf;overflow-wrap:anywhere}.gw-sensors small{display:block;color:#955c1d}
 @media(max-width:740px){.gw-dialog{padding:9px;max-height:96vh;max-width:97vw;width:97vw}.gw-head{position:sticky;top:-9px;padding:7px 0!important;background:white;z-index:3}.gw-layout{grid-template-columns:minmax(0,1fr)}#gw-canvas{height:310px}.gw-dialog button{min-height:44px}.gw-fields input,.gw-fields select{font-size:16px;min-height:44px}.gw-status{font-size:10px}.gw-head h2{font-size:15px}}
+.gw-legend{display:flex;gap:8px;align-items:center;justify-content:center;padding:5px 12px;background:#f5f7f7;color:#314c52;font-size:11px}
+.gw-legend[hidden]{display:none}.gw-elevation-ramp{height:9px;width:min(180px,45%);border:1px solid #597d73;background:linear-gradient(to right,rgb(70,117,105),rgb(180,160,77))}
+.gw-storage-note{margin:0;color:#526c71;font-size:12px;line-height:1.45}.gw-dialog button:disabled{opacity:.55;cursor:wait}
+@media(max-width:740px){.gw-toolbar{gap:4px;padding:6px}.gw-toolbar button{flex:1 0 auto;padding:7px 8px}.gw-legend{padding:4px}.gw-dialog{overscroll-behavior:contain}}
